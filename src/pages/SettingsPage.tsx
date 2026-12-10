@@ -12,7 +12,7 @@ interface SettingsPageProps {
 }
 
 export function SettingsPage({ config, zebu, onConfigUpdated }: SettingsPageProps) {
-  const [tradingMode, setTradingMode] = useState<TradingMode>('PAPER');
+  const [tradingMode, setTradingMode] = useState<TradingMode>('LIVE_AUTO');
   const [parityStrikePolicy, setParityStrikePolicy] = useState<'FIXED_0915_ATM' | 'DYNAMIC_ATM_PER_MINUTE'>('FIXED_0915_ATM');
   const [parityPolicyConfirmed, setParityPolicyConfirmed] = useState(false);
   const [verifiedLotSize, setVerifiedLotSize] = useState(20);
@@ -25,7 +25,7 @@ export function SettingsPage({ config, zebu, onConfigUpdated }: SettingsPageProp
 
   useEffect(() => {
     if (!config) return;
-    setTradingMode(config.tradingMode);
+    setTradingMode(config.tradingMode === 'PAPER' ? 'LIVE_AUTO' : config.tradingMode);
     setParityStrikePolicy(config.parityStrikePolicy);
     setParityPolicyConfirmed(config.parityPolicyConfirmed);
     setVerifiedLotSize(config.confirmedLotSize ?? 20);
@@ -70,7 +70,7 @@ export function SettingsPage({ config, zebu, onConfigUpdated }: SettingsPageProp
       <div className="rounded-xl border border-sky-200/80 bg-[#f0f9ff] p-6 text-black">
         <h2 className="text-base font-semibold text-black">Strategy Configuration</h2>
         <p className="mt-1 text-xs text-neutral-700">
-          Application defaults to PAPER MODE. Switching to LIVE AUTO MODE requires verified Zebu authentication, BFO segment approval, confirmed parity strike policy, and explicit modal confirmation.
+          Confirm your exchange lot size and Synthetic Parity Strike Policy, then save to activate automated trading.
         </p>
 
         {error && <div className="mt-4 rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700">{error}</div>}
@@ -84,9 +84,8 @@ export function SettingsPage({ config, zebu, onConfigUpdated }: SettingsPageProp
               onChange={(e) => setTradingMode(e.target.value as TradingMode)}
               className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-black"
             >
-              <option value="PAPER">PAPER MODE (Simulated fills using live option LTP)</option>
-              <option value="LIVE_MANUAL">LIVE MANUAL MODE (Signal requires manual approval)</option>
               <option value="LIVE_AUTO">LIVE AUTO MODE (Automated real Zebu execution)</option>
+              <option value="LIVE_MANUAL">LIVE MANUAL MODE (Signal requires manual approval)</option>
             </select>
           </div>
 

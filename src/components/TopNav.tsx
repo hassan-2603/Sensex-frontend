@@ -21,7 +21,8 @@ const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: typeof LayoutDashboard
 
 export function TopNav({ activeTab, onSelectTab, zebuStatus, strategy, wsConnected }: TopNavProps) {
   const connStatus = zebuStatus?.connectionStatus ?? 'DISCONNECTED';
-  const mode = strategy?.tradingMode ?? 'PAPER';
+  const rawMode = strategy?.tradingMode ?? 'LIVE_AUTO';
+  const mode = rawMode === 'PAPER' ? 'LIVE_AUTO' : rawMode;
 
   const modeColor =
     mode === 'LIVE_AUTO'

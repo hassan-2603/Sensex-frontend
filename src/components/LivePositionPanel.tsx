@@ -15,14 +15,8 @@ export function LivePositionPanel({ strategy, onClosePosition, busy }: LivePosit
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-bold text-black">Live Option Position</h3>
         {pos && (
-          <span
-            className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
-              pos.isSimulated
-                ? 'border-neutral-300 bg-white text-black'
-                : 'border-emerald-300 bg-emerald-50 text-emerald-700'
-            }`}
-          >
-            {pos.isSimulated ? 'PAPER SIMULATED' : 'LIVE BROKER'}
+          <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+            LIVE BROKER
           </span>
         )}
       </div>

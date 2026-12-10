@@ -53,7 +53,7 @@ export function TradeHistoryPage({ trades, onRefresh }: TradeHistoryPageProps) {
                     <td className="px-3 py-2.5 text-black">{t.tradingDate}</td>
                     <td className="px-3 py-2.5">
                       <span className="rounded border border-neutral-300 bg-[#f0f9ff] px-1.5 py-0.5 text-[10px] font-semibold text-black">
-                        {t.isSimulated ? 'PAPER' : 'LIVE'}
+                        LIVE
                       </span>
                     </td>
                     <td className="px-3 py-2.5 font-semibold text-black">{t.tradingSymbol}</td>

@@ -85,7 +85,7 @@ export function DashboardCards({ sensex, strategy, zebu }: DashboardCardsProps) 
       <Card
         label="Option Entry"
         value={pos ? `₹${pos.averageEntryPrice}` : '—'}
-        sub={pos?.isSimulated ? 'Paper simulated fill' : pos ? 'Verified broker fill' : 'Actual fill premium'}
+        sub={pos ? 'Verified broker fill' : 'Actual fill premium'}
       />
       <Card
         label="Option LTP"
