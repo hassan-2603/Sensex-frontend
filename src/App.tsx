@@ -26,7 +26,10 @@ import {
 } from './types/trading';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [activeTab, setActiveTab] = useState<NavTab>(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('zebu_code') ? 'zebu' : 'dashboard';
+  });
   const [chartSeries, setChartSeries] = useState<'ACTUAL_SENSEX' | 'SYNTHETIC_SENSEX'>('ACTUAL_SENSEX');
   const [zebuStatus, setZebuStatus] = useState<ZebuStatus | null>(null);
   const [sensex, setSensex] = useState<LiveSensexSnapshot | null>(null);

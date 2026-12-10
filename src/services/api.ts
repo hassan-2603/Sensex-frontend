@@ -47,6 +47,12 @@ export const api = {
     totpCode?: string;
     imei?: string;
   }) => request<ZebuStatus>('/api/zebu/connect', { method: 'POST', body: JSON.stringify(payload) }),
+  connectZebuOAuth: (payload: {
+    clientId: string;
+    oauthClientId: string;
+    apiSecret: string;
+    authCode: string;
+  }) => request<ZebuStatus>('/api/zebu/oauth/connect', { method: 'POST', body: JSON.stringify(payload) }),
   disconnectZebu: () => request<ZebuStatus>('/api/zebu/disconnect', { method: 'POST' }),
   refreshMargin: () => request<{ availableMargin: string | null; status: ZebuStatus }>('/api/zebu/refresh-margin', { method: 'POST' }),
 
