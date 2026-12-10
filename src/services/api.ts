@@ -1,0 +1,96 @@
+import {
+  AllocationMode,
+  CalendarDayDetail,
+  CalendarMonthEntry,
+  CandlePoint,
+  CapitalConfigResponse,
+  CapitalPreview,
+  ExecutionLogEntry,
+  LiveSensexSnapshot,
+  OrderRecord,
+  StrategyConfig,
+  StrategySnapshot,
+  TradeRecord,
+  ZebuStatus,
+} from '../types/trading';
+
+async function request<T>(url: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json', ...(options?.headers ?? {}) },
+    ...options,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error ?? `Request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+export const api = {
+  // Zebu Account
+  getZebuStatus: () => request<ZebuStatus>('/api/zebu/status'),
+  connectZebu: (payload: {
+    clientId: string;
+    password: string;
+    apiKey: string;
+    vendorCode: string;
+    totpMode: 'SECRET' | 'MANUAL_OTP';
+    totpSecret?: string;
+    totpCode?: string;
+    imei?: string;
+  }) => request<ZebuStatus>('/api/zebu/connect', { method: 'POST', body: JSON.stringify(payload) }),
+  disconnectZebu: () => request<ZebuStatus>('/api/zebu/disconnect', { method: 'POST' }),
+  refreshMargin: () => request<{ availableMargin: string | null; status: ZebuStatus }>('/api/zebu/refresh-margin', { method: 'POST' }),
+
+  // Market Data
+  getSensex: () => request<LiveSensexSnapshot>('/api/market/sensex'),
+  getCandles: (series: 'ACTUAL_SENSEX' | 'SYNTHETIC_SENSEX') =>
+    request<{ series: string; candles: CandlePoint[] }>(`/api/market/candles?series=${series}`),
+  getOptionChain: () => request<{ count: number; lastRefreshedAt: string | null; contracts: Array<Record<string, unknown>> }>('/api/market/option-chain'),
+
+  // Strategy
+  getStrategyStatus: () => request<StrategySnapshot>('/api/strategy/status'),
+  getStrategyConfig: () => request<StrategyConfig>('/api/strategy/config'),
+  updateStrategyConfig: (payload: Record<string, unknown>) =>
+    request<StrategyConfig>('/api/strategy/config', { method: 'PUT', body: JSON.stringify(payload) }),
+  startStrategy: () => request<StrategySnapshot>('/api/strategy/start', { method: 'POST' }),
+  stopStrategy: () => request<StrategySnapshot>('/api/strategy/stop', { method: 'POST' }),
+  approveManualSignal: (signalId: string) =>
+    request<StrategySnapshot>(`/api/strategy/signals/${signalId}/approve`, { method: 'POST' }),
+
+  // Execution & Logs
+  getOrders: () => request<{ orders: OrderRecord[] }>('/api/orders'),
+  getTrades: () => request<{ trades: TradeRecord[] }>('/api/trades'),
+  getLogs: () => request<{ logs: ExecutionLogEntry[] }>('/api/logs'),
+  closePosition: (positionId?: string) =>
+    request<{ closed: boolean; snapshot: StrategySnapshot }>('/api/positions/close', {
+      method: 'POST',
+      body: JSON.stringify({ positionId }),
+    }),
+  emergencyStop: () => request<{ stopped: boolean; snapshot: StrategySnapshot }>('/api/emergency-stop', { method: 'POST' }),
+  reconcileBroker: () => request<Record<string, unknown>>('/api/reconcile', { method: 'POST' }),
+
+  // Capital Allocation
+  getCapitalConfig: () => request<CapitalConfigResponse>('/api/capital/config'),
+  saveCapitalConfig: (payload: {
+    allocationMode: AllocationMode;
+    capitalPercentage: number;
+    fixedLots?: number | null;
+    paperStartingCap?: number;
+    isConfirmed: boolean;
+  }) => request<CapitalConfigResponse['config']>('/api/capital/config', { method: 'PUT', body: JSON.stringify(payload) }),
+  previewCapitalAllocation: (payload: {
+    allocationMode: AllocationMode | null;
+    capitalPercentage: number | null;
+    fixedLots?: number | null;
+    paperStartingCap?: number | null;
+    optionPremium?: number | null;
+    lotSize?: number | null;
+  }) => request<CapitalPreview>('/api/capital/preview', { method: 'POST', body: JSON.stringify(payload) }),
+
+  // Trade Calendar
+  getCalendarMonth: (month: string) =>
+    request<{ month: string; entries: CalendarMonthEntry[] }>(`/api/calendar/month?month=${encodeURIComponent(month)}`),
+  getCalendarDay: (date: string) =>
+    request<{ tradingDate: string; exists: boolean; detail: CalendarDayDetail | null }>(`/api/calendar/day/${encodeURIComponent(date)}`),
+};

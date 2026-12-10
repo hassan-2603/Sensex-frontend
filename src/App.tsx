@@ -1,0 +1,155 @@
+import { useCallback, useEffect, useState } from 'react';
+import { DashboardCards } from './components/DashboardCards';
+import { ExecutionLogPanel } from './components/ExecutionLogPanel';
+import { LivePositionPanel } from './components/LivePositionPanel';
+import { SensexChart } from './components/SensexChart';
+import { StrategyStatusPanel } from './components/StrategyStatusPanel';
+import { TopNav } from './components/TopNav';
+import { useTradingSocket } from './hooks/useTradingSocket';
+import { OrderBookPage } from './pages/OrderBookPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { StrategyPage } from './pages/StrategyPage';
+import { TradeCalendarPage } from './pages/TradeCalendarPage';
+import { TradeHistoryPage } from './pages/TradeHistoryPage';
+import { ZebuAccountPage } from './pages/ZebuAccountPage';
+import { api } from './services/api';
+import {
+  CandlePoint,
+  ExecutionLogEntry,
+  LiveSensexSnapshot,
+  NavTab,
+  OrderRecord,
+  StrategyConfig,
+  StrategySnapshot,
+  TradeRecord,
+  ZebuStatus,
+} from './types/trading';
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const [chartSeries, setChartSeries] = useState<'ACTUAL_SENSEX' | 'SYNTHETIC_SENSEX'>('ACTUAL_SENSEX');
+  const [zebuStatus, setZebuStatus] = useState<ZebuStatus | null>(null);
+  const [sensex, setSensex] = useState<LiveSensexSnapshot | null>(null);
+  const [strategy, setStrategy] = useState<StrategySnapshot | null>(null);
+  const [config, setConfig] = useState<StrategyConfig | null>(null);
+  const [candles, setCandles] = useState<CandlePoint[]>([]);
+  const [logs, setLogs] = useState<ExecutionLogEntry[]>([]);
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [trades, setTrades] = useState<TradeRecord[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const loadAll = useCallback(async () => {
+    const [z, s, st, cfg, cnd, lg, ord, trd] = await Promise.allSettled([
+      api.getZebuStatus(),
+      api.getSensex(),
+      api.getStrategyStatus(),
+      api.getStrategyConfig(),
+      api.getCandles(chartSeries),
+      api.getLogs(),
+      api.getOrders(),
+      api.getTrades(),
+    ]);
+    if (z.status === 'fulfilled') setZebuStatus(z.value);
+    if (s.status === 'fulfilled') setSensex(s.value);
+    if (st.status === 'fulfilled') setStrategy(st.value);
+    if (cfg.status === 'fulfilled') setConfig(cfg.value);
+    if (cnd.status === 'fulfilled') setCandles(cnd.value.candles);
+    if (lg.status === 'fulfilled') setLogs(lg.value.logs);
+    if (ord.status === 'fulfilled') setOrders(ord.value.orders);
+    if (trd.status === 'fulfilled') setTrades(trd.value.trades);
+  }, [chartSeries]);
+
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll]);
+
+  const { wsConnected } = useTradingSocket({
+    onSensexTick: (snap) => setSensex(snap),
+    onStrategyState: (st) => setStrategy(st),
+    onZebuStatus: (z) => setZebuStatus(z),
+    onExecutionLog: (entry) => setLogs((prev) => [entry, ...prev].slice(0, 200)),
+    onCandleUpdate: (seriesType, bar) => {
+      if (seriesType !== chartSeries) return;
+      setCandles((prev) => {
+        const idx = prev.findIndex((c) => c.time === bar.time);
+        if (idx >= 0) {
+          const copy = [...prev];
+          copy[idx] = bar;
+          return copy;
+        }
+        return [...prev, bar].sort((a, b) => a.time - b.time);
+      });
+    },
+  });
+
+  const runAction = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    try {
+      await fn();
+      await loadAll();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0b0f17] text-slate-100">
+      <TopNav
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        zebuStatus={zebuStatus}
+        strategy={strategy}
+        wsConnected={wsConnected}
+      />
+
+      <main className="mx-auto max-w-[1600px] px-4 py-5">
+        {activeTab === 'dashboard' && (
+          <div className="space-y-5">
+            <DashboardCards sensex={sensex} strategy={strategy} zebu={zebuStatus} />
+
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              <div className="space-y-5 lg:col-span-8">
+                <SensexChart
+                  candles={candles}
+                  seriesType={chartSeries}
+                  onChangeSeries={setChartSeries}
+                  strategy={strategy}
+                  sensex={sensex}
+                />
+                <ExecutionLogPanel logs={logs} />
+              </div>
+
+              <div className="space-y-5 lg:col-span-4">
+                <StrategyStatusPanel
+                  strategy={strategy}
+                  busy={busy}
+                  onStart={() => void runAction(() => api.startStrategy())}
+                  onStopEntries={() => void runAction(() => api.stopStrategy())}
+                  onEmergencyStop={() => void runAction(() => api.emergencyStop())}
+                  onReconcile={() => void runAction(() => api.reconcileBroker())}
+                  onApproveSignal={(id) => void runAction(() => api.approveManualSignal(id))}
+                />
+                <LivePositionPanel
+                  strategy={strategy}
+                  busy={busy}
+                  onClosePosition={(id) => void runAction(() => api.closePosition(id))}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'strategy' && <StrategyPage />}
+        {activeTab === 'calendar' && <TradeCalendarPage />}
+        {activeTab === 'trades' && <TradeHistoryPage trades={trades} onRefresh={() => void loadAll()} />}
+        {activeTab === 'orders' && <OrderBookPage orders={orders} onRefresh={() => void loadAll()} />}
+        {activeTab === 'settings' && (
+          <SettingsPage config={config} zebu={zebuStatus} onConfigUpdated={(c) => setConfig(c)} />
+        )}
+        {activeTab === 'zebu' && (
+          <ZebuAccountPage status={zebuStatus} onStatusChange={(s) => setZebuStatus(s)} />
+        )}
+      </main>
+    </div>
+  );
+}
