@@ -20,42 +20,36 @@ export function LiveAutoConfirmModal({
 }: LiveAutoConfirmModalProps) {
   if (!open || !config) return null;
 
-  const totalQty = config.numberOfLots * verifiedLotSize;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-xl border border-rose-500/50 bg-[#111827] p-6 shadow-2xl">
-        <div className="flex items-center gap-2.5 text-rose-400">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-lg rounded-xl border border-red-300 bg-white p-6 text-black shadow-2xl">
+        <div className="flex items-center gap-2.5 text-red-600">
           <ShieldAlert className="h-6 w-6" />
-          <h3 className="text-base font-bold text-slate-100">Confirm LIVE AUTO Trading Mode</h3>
+          <h3 className="text-base font-bold text-black">Confirm LIVE AUTO Trading Mode</h3>
         </div>
-        <p className="mt-2 text-xs text-slate-300">
+        <p className="mt-2 text-xs text-neutral-700">
           Enabling LIVE AUTO MODE grants this backend server permission to automatically place real-money BUY and SELL orders on your Zebu MYNT account without per-order prompts.
         </p>
 
-        <div className="mt-4 space-y-2 rounded-lg border border-slate-800 bg-slate-900/80 p-3.5 text-xs">
-          <div className="flex justify-between"><span className="text-slate-400">Account ID:</span><span className="font-mono text-slate-100">{zebu?.accountId ?? 'Unverified'}</span></div>
-          <div className="flex justify-between"><span className="text-slate-400">Strategy:</span><span className="font-semibold text-slate-100">{config.name}</span></div>
-          <div className="flex justify-between"><span className="text-slate-400">Instrument:</span><span className="font-mono text-slate-100">BFO SENSEX Weekly ATM CE/PE</span></div>
-          <div className="flex justify-between"><span className="text-slate-400">Verified Lot Size:</span><span className="font-mono text-slate-100">{verifiedLotSize} units/lot</span></div>
-          <div className="flex justify-between"><span className="text-slate-400">Order Size:</span><span className="font-mono text-slate-100">{config.numberOfLots} lot(s) = {totalQty} units</span></div>
-          <div className="flex justify-between"><span className="text-slate-400">Max Quantity Limit:</span><span className="font-mono text-slate-100">{config.maxQuantityLimit} units</span></div>
-          <div className="flex justify-between"><span className="text-slate-400">Max Daily Loss Limit:</span><span className="font-mono text-rose-300">₹{config.maxDailyLossLimit}</span></div>
-          <div className="flex justify-between"><span className="text-slate-400">Max Order Value Limit:</span><span className="font-mono text-slate-100">₹{config.maxOrderValueLimit}</span></div>
-          <div className="flex justify-between"><span className="text-slate-400">Session / Rules:</span><span className="text-slate-100">09:20–12:00 Signal | 50% SL | 30% BE | 15:15 Exit</span></div>
-          <div className="flex justify-between"><span className="text-slate-400">Permissions:</span><span className="font-semibold text-rose-300">Automatic Entry & Exit Orders</span></div>
+        <div className="mt-4 space-y-2 rounded-lg border border-sky-200 bg-[#f0f9ff] p-3.5 text-xs">
+          <div className="flex justify-between"><span className="text-neutral-700">Account ID:</span><span className="font-mono font-semibold text-black">{zebu?.accountId ?? 'Unverified'}</span></div>
+          <div className="flex justify-between"><span className="text-neutral-700">Strategy:</span><span className="font-semibold text-black">{config.name}</span></div>
+          <div className="flex justify-between"><span className="text-neutral-700">Instrument:</span><span className="font-mono text-black">BFO SENSEX Weekly ATM CE/PE</span></div>
+          <div className="flex justify-between"><span className="text-neutral-700">Verified Lot Size:</span><span className="font-mono text-black">{verifiedLotSize} units/lot</span></div>
+          <div className="flex justify-between"><span className="text-neutral-700">Session / Rules:</span><span className="text-black">09:20–12:00 Signal | 50% SL | 30% BE | 15:15 Exit</span></div>
+          <div className="flex justify-between"><span className="text-neutral-700">Permissions:</span><span className="font-semibold text-red-600">Automatic Entry & Exit Orders</span></div>
         </div>
 
         <div className="mt-5 flex justify-end gap-2.5 text-xs">
           <button
             onClick={onCancel}
-            className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 font-medium text-slate-200 hover:bg-slate-700"
+            className="rounded-lg border border-neutral-300 bg-white px-4 py-2 font-medium text-black hover:bg-neutral-100"
           >
             Cancel (Stay Safe)
           </button>
           <button
             onClick={onConfirm}
-            className="rounded-lg bg-rose-600 px-4 py-2 font-bold text-white hover:bg-rose-500"
+            className="rounded-lg bg-red-600 px-4 py-2 font-bold text-white hover:bg-red-700"
           >
             I Understand — Enable LIVE AUTO
           </button>

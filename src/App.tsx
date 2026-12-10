@@ -66,6 +66,16 @@ export default function App() {
     void loadAll();
   }, [loadAll]);
 
+  // Periodically refresh SENSEX quote & candles so chart stays live even when Zebu WS is offline
+  useEffect(() => {
+    const timer = window.setInterval(async () => {
+      const [s, cnd] = await Promise.allSettled([api.getSensex(), api.getCandles(chartSeries)]);
+      if (s.status === 'fulfilled') setSensex(s.value);
+      if (cnd.status === 'fulfilled' && cnd.value.candles.length > 0) setCandles(cnd.value.candles);
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [chartSeries]);
+
   const { wsConnected } = useTradingSocket({
     onSensexTick: (snap) => setSensex(snap),
     onStrategyState: (st) => setStrategy(st),
@@ -96,7 +106,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0b0f17] text-slate-100">
+    <div className="min-h-screen bg-white text-black">
       <TopNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}

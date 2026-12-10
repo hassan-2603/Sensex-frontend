@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
-import { createChart, IChartApi, ISeriesApi, LineStyle, UTCTimestamp } from 'lightweight-charts';
+import { useEffect, useRef, useState } from 'react';
+import { createChart, CrosshairMode, IChartApi, ISeriesApi, LineStyle, UTCTimestamp } from 'lightweight-charts';
+import { Maximize2 } from 'lucide-react';
 import { CandlePoint, LiveSensexSnapshot, StrategySnapshot } from '../types/trading';
 
 interface SensexChartProps {
@@ -14,39 +15,68 @@ export function SensexChart({ candles, seriesType, onChangeSeries, strategy, sen
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
+  const [hoverBar, setHoverBar] = useState<{ o: number; h: number; l: number; c: number } | null>(null);
 
   useEffect(() => {
     if (!containerRef.current) return;
 
     const chart = createChart(containerRef.current, {
       layout: {
-        background: { color: '#0f1623' },
-        textColor: '#94a3b8',
+        background: { color: '#ffffff' },
+        textColor: '#111827',
+        fontFamily: 'Inter, system-ui, sans-serif',
       },
       grid: {
-        vertLines: { color: '#1e293b' },
-        horzLines: { color: '#1e293b' },
+        vertLines: { color: '#f1f5f9' },
+        horzLines: { color: '#f1f5f9' },
       },
       crosshair: {
-        mode: 1,
+        mode: CrosshairMode.Normal,
+        vertLine: { color: '#9ca3af', labelBackgroundColor: '#111827' },
+        horzLine: { color: '#9ca3af', labelBackgroundColor: '#111827' },
       },
       rightPriceScale: {
-        borderColor: '#1e293b',
+        borderColor: '#cbd5e1',
+        scaleMargins: { top: 0.1, bottom: 0.1 },
       },
       timeScale: {
-        borderColor: '#1e293b',
+        borderColor: '#cbd5e1',
         timeVisible: true,
         secondsVisible: false,
+        rightOffset: 6,
+        barSpacing: 8,
       },
-      height: 410,
+      handleScroll: {
+        mouseWheel: true,
+        pressedMouseMove: true,
+        horzTouchDrag: true,
+        vertTouchDrag: true,
+      },
+      handleScale: {
+        axisPressedMouseMove: true,
+        mouseWheel: true,
+        pinch: true,
+      },
+      height: 460,
     });
 
     const candleSeries = chart.addCandlestickSeries({
-      upColor: '#10b981',
-      downColor: '#f43f5e',
+      upColor: '#16a34a',
+      downColor: '#dc2626',
       borderVisible: false,
-      wickUpColor: '#10b981',
-      wickDownColor: '#f43f5e',
+      wickUpColor: '#16a34a',
+      wickDownColor: '#dc2626',
+    });
+
+    chart.subscribeCrosshairMove((param) => {
+      if (!param.time) {
+        setHoverBar(null);
+        return;
+      }
+      const val = param.seriesData.get(candleSeries) as { open?: number; high?: number; low?: number; close?: number } | undefined;
+      if (val && val.open != null && val.high != null && val.low != null && val.close != null) {
+        setHoverBar({ o: val.open, h: val.high, l: val.low, c: val.close });
+      }
     });
 
     chartRef.current = chart;
@@ -81,11 +111,14 @@ export function SensexChart({ candles, seriesType, onChangeSeries, strategy, sen
     }));
     s.setData(formatted);
 
-    // Draw 09:15 Opening Reference, CE Trigger (+0.5%), and PE Trigger (-0.5%) lines
+    if (formatted.length > 0) {
+      chartRef.current?.timeScale().fitContent();
+    }
+
     if (strategy?.dayOpenSynthetic) {
       s.createPriceLine({
         price: Number(strategy.dayOpenSynthetic),
-        color: '#60a5fa',
+        color: '#111827',
         lineWidth: 1,
         lineStyle: LineStyle.Dashed,
         axisLabelVisible: true,
@@ -95,7 +128,7 @@ export function SensexChart({ candles, seriesType, onChangeSeries, strategy, sen
     if (strategy?.ceTrigger) {
       s.createPriceLine({
         price: Number(strategy.ceTrigger),
-        color: '#10b981',
+        color: '#16a34a',
         lineWidth: 2,
         lineStyle: LineStyle.Solid,
         axisLabelVisible: true,
@@ -105,7 +138,7 @@ export function SensexChart({ candles, seriesType, onChangeSeries, strategy, sen
     if (strategy?.peTrigger) {
       s.createPriceLine({
         price: Number(strategy.peTrigger),
-        color: '#f43f5e',
+        color: '#dc2626',
         lineWidth: 2,
         lineStyle: LineStyle.Solid,
         axisLabelVisible: true,
@@ -114,61 +147,86 @@ export function SensexChart({ candles, seriesType, onChangeSeries, strategy, sen
     }
   }, [candles, strategy?.dayOpenSynthetic, strategy?.ceTrigger, strategy?.peTrigger]);
 
+  const latestBar = candles.length > 0 ? candles[candles.length - 1] : null;
+  const displayBar = hoverBar ?? (latestBar ? { o: latestBar.open, h: latestBar.high, l: latestBar.low, c: latestBar.close } : null);
+  const barUp = displayBar ? displayBar.c >= displayBar.o : true;
+
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#111827] p-4">
+    <div className="rounded-xl border border-sky-200/80 bg-[#f0f9ff] p-4 text-black">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold text-slate-100">
-            1-Minute Candlestick Chart — {seriesType === 'ACTUAL_SENSEX' ? 'Actual BSE SENSEX Index' : 'Synthetic Parity SENSEX (CE - PE + Strike)'}
+          <h2 className="text-sm font-bold text-black">
+            BSE SENSEX • 1m Candlestick — {seriesType === 'ACTUAL_SENSEX' ? 'Actual Index' : 'Synthetic Parity (CE − PE + Strike)'}
           </h2>
-          <p className="text-xs text-slate-400">
-            {seriesType === 'ACTUAL_SENSEX'
-              ? 'Live BSE SENSEX index feed. Strategy signals are generated strictly from Synthetic Parity candles.'
-              : sensex?.syntheticValid
-                ? `Active Parity: Strike ${sensex.syntheticParityStrike} | Expiry ${sensex.syntheticParityExpiry}`
-                : sensex?.syntheticReason ?? 'Awaiting synchronized CE/PE quotes'}
-          </p>
+          {displayBar ? (
+            <div className="mt-1 flex flex-wrap items-center gap-3 font-mono text-xs">
+              <span>O <strong className={barUp ? 'text-emerald-700' : 'text-red-600'}>{displayBar.o.toFixed(2)}</strong></span>
+              <span>H <strong className={barUp ? 'text-emerald-700' : 'text-red-600'}>{displayBar.h.toFixed(2)}</strong></span>
+              <span>L <strong className={barUp ? 'text-emerald-700' : 'text-red-600'}>{displayBar.l.toFixed(2)}</strong></span>
+              <span>C <strong className={barUp ? 'text-emerald-700' : 'text-red-600'}>{displayBar.c.toFixed(2)}</strong></span>
+            </div>
+          ) : (
+            <p className="text-xs text-neutral-700">
+              {seriesType === 'ACTUAL_SENSEX'
+                ? 'Loading BSE SENSEX 1-minute candlesticks...'
+                : sensex?.syntheticReason ?? 'Awaiting synchronized live BFO CE/PE option quotes'}
+            </p>
+          )}
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 p-1 text-xs">
+        <div className="flex items-center gap-2">
           <button
-            onClick={() => onChangeSeries('ACTUAL_SENSEX')}
-            className={`rounded-md px-3 py-1 font-medium transition ${
-              seriesType === 'ACTUAL_SENSEX' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'
-            }`}
+            type="button"
+            onClick={() => chartRef.current?.timeScale().fitContent()}
+            title="Fit chart"
+            className="flex items-center gap-1 rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-black hover:bg-neutral-100"
           >
-            Actual SENSEX
+            <Maximize2 className="h-3.5 w-3.5" />
+            Fit
           </button>
-          <button
-            onClick={() => onChangeSeries('SYNTHETIC_SENSEX')}
-            className={`rounded-md px-3 py-1 font-medium transition ${
-              seriesType === 'SYNTHETIC_SENSEX' ? 'bg-violet-600 text-white' : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Synthetic Parity
-          </button>
+
+          <div className="flex items-center gap-1 rounded-lg border border-neutral-300 bg-white p-1 text-xs">
+            <button
+              onClick={() => onChangeSeries('ACTUAL_SENSEX')}
+              className={`rounded-md px-3 py-1 font-medium transition ${
+                seriesType === 'ACTUAL_SENSEX' ? 'bg-black text-white' : 'text-black hover:bg-neutral-100'
+              }`}
+            >
+              Actual SENSEX
+            </button>
+            <button
+              onClick={() => onChangeSeries('SYNTHETIC_SENSEX')}
+              className={`rounded-md px-3 py-1 font-medium transition ${
+                seriesType === 'SYNTHETIC_SENSEX' ? 'bg-black text-white' : 'text-black hover:bg-neutral-100'
+              }`}
+            >
+              Synthetic Parity
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-lg border border-slate-800">
+      <div className="relative overflow-hidden rounded-lg border border-sky-200 bg-white">
         <div ref={containerRef} className="w-full" />
         {candles.length === 0 && (
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-[#0f1623]/80 text-center">
-            <div className="text-sm font-medium text-slate-300">No live Zebu market candles available yet</div>
-            <div className="mt-1 max-w-md text-xs text-slate-400">
-              Connect your Zebu MYNT account to stream verified BSE SENSEX and BFO option quotes. Mock market data is never fabricated in the live chart.
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-white/90 text-center">
+            <div className="text-sm font-semibold text-black">Awaiting SENSEX candlesticks</div>
+            <div className="mt-1 max-w-md text-xs text-neutral-700">
+              {seriesType === 'SYNTHETIC_SENSEX'
+                ? 'Connect Zebu MYNT during market hours to stream live BFO CE/PE option parity candles.'
+                : 'Loading latest BSE SENSEX 1-minute session candles...'}
             </div>
           </div>
         )}
       </div>
 
       {sensex && (
-        <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-400 sm:grid-cols-5">
-          <div>Open: <span className="font-mono text-slate-200">{sensex.open ?? '—'}</span></div>
-          <div>High: <span className="font-mono text-emerald-400">{sensex.high ?? '—'}</span></div>
-          <div>Low: <span className="font-mono text-rose-400">{sensex.low ?? '—'}</span></div>
-          <div>Prev Close: <span className="font-mono text-slate-200">{sensex.prevClose ?? '—'}</span></div>
-          <div>Synthetic LTP: <span className="font-mono text-violet-300">{sensex.syntheticSensex ?? '—'}</span></div>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-neutral-800 sm:grid-cols-5">
+          <div>Open: <span className="font-mono font-semibold text-black">{sensex.open ?? '—'}</span></div>
+          <div>High: <span className="font-mono font-semibold text-emerald-700">{sensex.high ?? '—'}</span></div>
+          <div>Low: <span className="font-mono font-semibold text-red-600">{sensex.low ?? '—'}</span></div>
+          <div>Prev Close: <span className="font-mono font-semibold text-black">{sensex.prevClose ?? '—'}</span></div>
+          <div>Synthetic LTP: <span className="font-mono font-semibold text-black">{sensex.syntheticSensex ?? '—'}</span></div>
         </div>
       )}
     </div>

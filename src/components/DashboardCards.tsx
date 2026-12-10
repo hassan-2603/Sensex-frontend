@@ -6,23 +6,19 @@ interface DashboardCardsProps {
   zebu: ZebuStatus | null;
 }
 
-function Card({ label, value, sub, tone = 'default' }: { label: string; value: string; sub?: string; tone?: 'default' | 'green' | 'red' | 'amber' | 'blue' }) {
+function Card({ label, value, sub, tone = 'default' }: { label: string; value: string; sub?: string; tone?: 'default' | 'green' | 'red' }) {
   const toneClass =
     tone === 'green'
-      ? 'text-emerald-400'
+      ? 'text-emerald-700'
       : tone === 'red'
-        ? 'text-rose-400'
-        : tone === 'amber'
-          ? 'text-amber-300'
-          : tone === 'blue'
-            ? 'text-sky-300'
-            : 'text-slate-100';
+        ? 'text-red-600'
+        : 'text-black';
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#111827] p-3.5 shadow-sm">
-      <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">{label}</div>
-      <div className={`mt-1.5 truncate text-lg font-semibold tabular-nums ${toneClass}`}>{value}</div>
-      {sub && <div className="mt-1 truncate text-[11px] text-slate-400">{sub}</div>}
+    <div className="rounded-xl border border-sky-200/80 bg-[#f0f9ff] p-3.5 shadow-sm">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-700">{label}</div>
+      <div className={`mt-1.5 truncate text-lg font-bold tabular-nums ${toneClass}`}>{value}</div>
+      {sub && <div className="mt-1 truncate text-[11px] text-neutral-700">{sub}</div>}
     </div>
   );
 }
@@ -41,7 +37,7 @@ export function DashboardCards({ sensex, strategy, zebu }: DashboardCardsProps) 
         sub={
           sensex?.change && sensex?.changePct
             ? `${changeNum && changeNum >= 0 ? '+' : ''}${sensex.change} (${sensex.changePct}%)`
-            : 'Awaiting live feed'
+            : 'Loading BSE SENSEX'
         }
         tone={changeNum === null ? 'default' : changeNum >= 0 ? 'green' : 'red'}
       />
@@ -66,7 +62,7 @@ export function DashboardCards({ sensex, strategy, zebu }: DashboardCardsProps) 
         label="Strategy Status"
         value={strategy?.status.replace(/_/g, ' ') ?? 'LOADING'}
         sub={strategy?.dailyLocked ? 'Daily limit locked' : 'Window 09:20–12:00 IST'}
-        tone={strategy?.status === 'EMERGENCY_STOP' || strategy?.status === 'RECONCILIATION_REQUIRED' ? 'red' : 'blue'}
+        tone={strategy?.status === 'EMERGENCY_STOP' || strategy?.status === 'RECONCILIATION_REQUIRED' ? 'red' : 'default'}
       />
       <Card
         label="Zebu Connection"
@@ -76,16 +72,15 @@ export function DashboardCards({ sensex, strategy, zebu }: DashboardCardsProps) 
       />
       <Card
         label="Market Feed"
-        value={sensex?.marketConnected ? (sensex.feedStale ? 'STALE' : 'LIVE') : 'OFFLINE'}
-        sub={sensex?.lastUpdatedAt ? `Tick ${new Date(sensex.lastUpdatedAt).toLocaleTimeString()}` : 'No ticks'}
-        tone={sensex?.marketConnected && !sensex.feedStale ? 'green' : 'amber'}
+        value={sensex?.marketConnected ? (sensex.feedStale ? 'STALE' : 'LIVE') : sensex?.available ? 'BSE FEED' : 'OFFLINE'}
+        sub={sensex?.lastUpdatedAt ? `Updated ${new Date(sensex.lastUpdatedAt).toLocaleTimeString()}` : 'No ticks'}
+        tone={sensex?.marketConnected && !sensex.feedStale ? 'green' : 'default'}
       />
 
       <Card
         label="Current Position"
         value={pos ? pos.tradingSymbol : 'FLAT'}
         sub={pos ? `${pos.optionType} | Qty ${pos.openQuantity} (${pos.lots}L)` : 'No open contract'}
-        tone={pos ? 'blue' : 'default'}
       />
       <Card
         label="Option Entry"
@@ -107,7 +102,7 @@ export function DashboardCards({ sensex, strategy, zebu }: DashboardCardsProps) 
         label="Breakeven (+30%)"
         value={pos ? (pos.breakevenActivated ? 'ACTIVE' : `Trigger ₹${pos.breakevenTriggerPrice}`) : '—'}
         sub={pos?.breakevenActivated ? `SL locked @ ₹${pos.activeStopLoss}` : 'Moves SL to entry'}
-        tone={pos?.breakevenActivated ? 'green' : 'amber'}
+        tone={pos?.breakevenActivated ? 'green' : 'default'}
       />
       <Card
         label="Unrealized P&L"

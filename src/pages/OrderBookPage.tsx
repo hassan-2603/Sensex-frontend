@@ -7,63 +7,63 @@ interface OrderBookPageProps {
 
 export function OrderBookPage({ orders, onRefresh }: OrderBookPageProps) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#111827] p-5">
+    <div className="rounded-xl border border-sky-200/80 bg-[#f0f9ff] p-5 text-black">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h2 className="text-base font-semibold text-slate-100">Order Book</h2>
-          <p className="text-xs text-slate-400">Complete audit trail of internal & Zebu broker orders, partial fills, and rejections.</p>
+          <h2 className="text-base font-bold text-black">Order Book</h2>
+          <p className="text-xs text-neutral-700">Complete audit trail of internal & Zebu broker orders, partial fills, and rejections.</p>
         </div>
         <button
           onClick={onRefresh}
-          className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+          className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-black hover:bg-neutral-100"
         >
           Refresh
         </button>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-lg border border-sky-200 bg-white">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-800 text-[11px] uppercase text-slate-400">
+          <thead className="border-b border-sky-200 bg-[#f0f9ff] text-[11px] uppercase text-neutral-700">
             <tr>
-              <th className="py-2.5 pr-3">Time</th>
-              <th className="py-2.5 pr-3">Mode</th>
-              <th className="py-2.5 pr-3">Symbol</th>
-              <th className="py-2.5 pr-3">Side</th>
-              <th className="py-2.5 pr-3">Purpose</th>
-              <th className="py-2.5 pr-3">Qty (Fill/Req)</th>
-              <th className="py-2.5 pr-3">Avg Fill</th>
-              <th className="py-2.5 pr-3">Status</th>
-              <th className="py-2.5 pr-3">Broker Order ID</th>
+              <th className="px-3 py-2.5">Time</th>
+              <th className="px-3 py-2.5">Mode</th>
+              <th className="px-3 py-2.5">Symbol</th>
+              <th className="px-3 py-2.5">Side</th>
+              <th className="px-3 py-2.5">Purpose</th>
+              <th className="px-3 py-2.5">Qty (Fill/Req)</th>
+              <th className="px-3 py-2.5">Avg Fill</th>
+              <th className="px-3 py-2.5">Status</th>
+              <th className="px-3 py-2.5">Broker Order ID</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/70 font-mono">
+          <tbody className="divide-y divide-sky-100 font-mono text-black">
             {orders.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-8 text-center font-sans text-slate-500">
+                <td colSpan={9} className="py-8 text-center font-sans text-neutral-600">
                   No orders recorded yet.
                 </td>
               </tr>
             ) : (
               orders.map((o) => (
-                <tr key={o.id} className="hover:bg-slate-900/50">
-                  <td className="py-2.5 pr-3 text-slate-400">{new Date(o.submittedAt).toLocaleString()}</td>
-                  <td className="py-2.5 pr-3">
-                    <span className={`rounded px-1.5 py-0.5 text-[10px] ${o.isSimulated ? 'bg-sky-500/20 text-sky-300' : 'bg-emerald-500/20 text-emerald-300'}`}>
+                <tr key={o.id} className="hover:bg-[#f0f9ff]/60">
+                  <td className="px-3 py-2.5 text-neutral-700">{new Date(o.submittedAt).toLocaleString()}</td>
+                  <td className="px-3 py-2.5">
+                    <span className="rounded border border-neutral-300 bg-[#f0f9ff] px-1.5 py-0.5 text-[10px] font-semibold text-black">
                       {o.isSimulated ? 'PAPER' : 'LIVE'}
                     </span>
                   </td>
-                  <td className="py-2.5 pr-3 text-slate-100">{o.brokerTradingSymbol}</td>
-                  <td className={`py-2.5 pr-3 font-semibold ${o.transactionType === 'BUY' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  <td className="px-3 py-2.5 font-semibold text-black">{o.brokerTradingSymbol}</td>
+                  <td className={`px-3 py-2.5 font-bold ${o.transactionType === 'BUY' ? 'text-emerald-700' : 'text-red-600'}`}>
                     {o.transactionType}
                   </td>
-                  <td className="py-2.5 pr-3 text-slate-300">{o.purpose}</td>
-                  <td className="py-2.5 pr-3 text-slate-200">{o.filledQuantity}/{o.requestedQuantity}</td>
-                  <td className="py-2.5 pr-3 text-slate-200">{o.averageFillPrice ? `₹${Number(o.averageFillPrice).toFixed(2)}` : '—'}</td>
-                  <td className="py-2.5 pr-3">
-                    <span className="rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-200">{o.status}</span>
-                    {o.rejectionReason && <div className="mt-0.5 font-sans text-[10px] text-rose-400">{o.rejectionReason}</div>}
+                  <td className="px-3 py-2.5 text-black">{o.purpose}</td>
+                  <td className="px-3 py-2.5 text-black">{o.filledQuantity}/{o.requestedQuantity}</td>
+                  <td className="px-3 py-2.5 text-black">{o.averageFillPrice ? `₹${Number(o.averageFillPrice).toFixed(2)}` : '—'}</td>
+                  <td className="px-3 py-2.5">
+                    <span className="rounded border border-neutral-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-black">{o.status}</span>
+                    {o.rejectionReason && <div className="mt-0.5 font-sans text-[10px] text-red-600">{o.rejectionReason}</div>}
                   </td>
-                  <td className="py-2.5 pr-3 text-slate-400">{o.brokerOrderId ?? '—'}</td>
+                  <td className="px-3 py-2.5 text-neutral-700">{o.brokerOrderId ?? '—'}</td>
                 </tr>
               ))
             )}
