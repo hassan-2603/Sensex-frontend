@@ -14,9 +14,17 @@ import {
   ZebuStatus,
 } from '../types/trading';
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+const API_KEY = import.meta.env.VITE_API_KEY ?? '';
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(options?.headers ?? {}) },
+  const fullUrl = url.startsWith('http') ? url : `${API_BASE}${url}`;
+  const res = await fetch(fullUrl, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(API_KEY ? { 'x-api-key': API_KEY } : {}),
+      ...(options?.headers ?? {}),
+    },
     ...options,
   });
   const data = await res.json().catch(() => ({}));

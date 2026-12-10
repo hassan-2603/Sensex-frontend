@@ -20,8 +20,9 @@ export function useTradingSocket(callbacks: SocketCallbacks) {
     let unmounted = false;
 
     const connect = () => {
+      const configuredWs = import.meta.env.VITE_WS_URL as string | undefined;
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${protocol}//${window.location.host}/ws/live`;
+      const url = configuredWs && configuredWs.trim() ? configuredWs.trim() : `${protocol}//${window.location.host}/ws/live`;
       ws = new WebSocket(url);
 
       ws.onopen = () => {
