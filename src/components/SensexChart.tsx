@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createChart, CrosshairMode, IChartApi, ISeriesApi, LineStyle, UTCTimestamp } from 'lightweight-charts';
+import { createChart, CrosshairMode, IChartApi, IPriceLine, ISeriesApi, LineStyle, UTCTimestamp } from 'lightweight-charts';
 import { Maximize2 } from 'lucide-react';
 import { CandlePoint, LiveSensexSnapshot, StrategySnapshot } from '../types/trading';
 
@@ -15,6 +15,7 @@ export function SensexChart({ candles, seriesType, onChangeSeries, strategy, sen
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
+  const priceLinesRef = useRef<IPriceLine[]>([]);
   const [hoverBar, setHoverBar] = useState<{ o: number; h: number; l: number; c: number } | null>(null);
 
   useEffect(() => {
@@ -114,38 +115,59 @@ export function SensexChart({ candles, seriesType, onChangeSeries, strategy, sen
     if (formatted.length > 0) {
       chartRef.current?.timeScale().fitContent();
     }
+  }, [candles]);
+
+  useEffect(() => {
+    const s = seriesRef.current;
+    if (!s) return;
+
+    // Remove previously drawn trigger lines so they never stack/duplicate on candle updates
+    for (const line of priceLinesRef.current) {
+      try {
+        s.removePriceLine(line);
+      } catch {
+        // ignore
+      }
+    }
+    priceLinesRef.current = [];
 
     if (strategy?.dayOpenSynthetic) {
-      s.createPriceLine({
-        price: Number(strategy.dayOpenSynthetic),
-        color: '#111827',
-        lineWidth: 1,
-        lineStyle: LineStyle.Dashed,
-        axisLabelVisible: true,
-        title: '09:15 Open Ref',
-      });
+      priceLinesRef.current.push(
+        s.createPriceLine({
+          price: Number(strategy.dayOpenSynthetic),
+          color: '#111827',
+          lineWidth: 1,
+          lineStyle: LineStyle.Dashed,
+          axisLabelVisible: true,
+          title: '09:15 Open Ref',
+        })
+      );
     }
     if (strategy?.ceTrigger) {
-      s.createPriceLine({
-        price: Number(strategy.ceTrigger),
-        color: '#16a34a',
-        lineWidth: 2,
-        lineStyle: LineStyle.Solid,
-        axisLabelVisible: true,
-        title: 'CE +0.5%',
-      });
+      priceLinesRef.current.push(
+        s.createPriceLine({
+          price: Number(strategy.ceTrigger),
+          color: '#16a34a',
+          lineWidth: 2,
+          lineStyle: LineStyle.Solid,
+          axisLabelVisible: true,
+          title: 'CE +0.5%',
+        })
+      );
     }
     if (strategy?.peTrigger) {
-      s.createPriceLine({
-        price: Number(strategy.peTrigger),
-        color: '#dc2626',
-        lineWidth: 2,
-        lineStyle: LineStyle.Solid,
-        axisLabelVisible: true,
-        title: 'PE -0.5%',
-      });
+      priceLinesRef.current.push(
+        s.createPriceLine({
+          price: Number(strategy.peTrigger),
+          color: '#dc2626',
+          lineWidth: 2,
+          lineStyle: LineStyle.Solid,
+          axisLabelVisible: true,
+          title: 'PE -0.5%',
+        })
+      );
     }
-  }, [candles, strategy?.dayOpenSynthetic, strategy?.ceTrigger, strategy?.peTrigger]);
+  }, [strategy?.dayOpenSynthetic, strategy?.ceTrigger, strategy?.peTrigger]);
 
   const latestBar = candles.length > 0 ? candles[candles.length - 1] : null;
   const displayBar = hoverBar ?? (latestBar ? { o: latestBar.open, h: latestBar.high, l: latestBar.low, c: latestBar.close } : null);
