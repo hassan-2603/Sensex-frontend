@@ -338,3 +338,42 @@ export interface CalendarDayDetail {
     returnOnStartingPct: string | null;
   };
 }
+
+export interface MultiStrikeRowPreview {
+  role: 'ATM' | 'OTM' | 'ITM';
+  roleLabel: string;
+  sharePct: string;
+  intendedCapital: string | null;
+  strike: number | null;
+  tradingSymbol: string | null;
+  livePremium: string | null;
+  lotSize: number | null;
+  executableLots: number | null;
+  executableQuantity: number | null;
+  actualExecutableCapital: string | null;
+  unusedCapital: string | null;
+}
+
+export interface MultiStrikeConfigResponse {
+  savedConfig: {
+    enabled: boolean;
+    strikeCount: number;
+    capitalPercentage: string;
+    isConfirmed: boolean;
+    confirmedAt: string | null;
+  };
+  preview: {
+    zebuConnected: boolean;
+    accountBalance: string | null;
+    capitalPercentage: string;
+    availableTradeCapital: string | null;
+    strikeCount: number;
+    patternLabel: string;
+    intendedCapitalPerOption: string | null;
+    intendedSharePct: string;
+    totalExecutableCapital: string | null;
+    totalUnusedCapital: string | null;
+    warning: string | null;
+    rows: MultiStrikeRowPreview[];
+  };
+}

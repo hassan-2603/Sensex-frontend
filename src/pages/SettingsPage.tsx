@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Save, ShieldAlert } from 'lucide-react';
 import { CapitalAllocationPanel } from '../components/CapitalAllocationPanel';
 import { LiveAutoConfirmModal } from '../components/LiveAutoConfirmModal';
+import { MultiStrikePanel } from '../components/MultiStrikePanel';
 import { api } from '../services/api';
 import { StrategyConfig, TradingMode, ZebuStatus } from '../types/trading';
 
@@ -66,6 +67,7 @@ export function SettingsPage({ config, zebu, onConfigUpdated }: SettingsPageProp
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <CapitalAllocationPanel zebuConnected={zebu?.connectionStatus === 'CONNECTED'} />
+      <MultiStrikePanel />
 
       <div className="rounded-xl border border-sky-200/80 bg-[#f0f9ff] p-6 text-black">
         <h2 className="text-base font-semibold text-black">Strategy Configuration</h2>

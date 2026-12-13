@@ -7,6 +7,7 @@ import {
   CapitalPreview,
   ExecutionLogEntry,
   LiveSensexSnapshot,
+  MultiStrikeConfigResponse,
   OrderRecord,
   StrategyConfig,
   StrategySnapshot,
@@ -107,4 +108,18 @@ export const api = {
     request<{ month: string; entries: CalendarMonthEntry[] }>(`/api/calendar/month?month=${encodeURIComponent(month)}`),
   getCalendarDay: (date: string) =>
     request<{ tradingDate: string; exists: boolean; detail: CalendarDayDetail | null }>(`/api/calendar/day/${encodeURIComponent(date)}`),
+
+  // Multi-Strike Capital Distribution
+  getMultiStrikeConfig: () => request<MultiStrikeConfigResponse>('/api/multi-strike/config'),
+  saveMultiStrikeConfig: (payload: {
+    enabled: boolean;
+    strikeCount: number;
+    capitalPercentage: number;
+    isConfirmed?: boolean;
+  }) => request<MultiStrikeConfigResponse>('/api/multi-strike/config', { method: 'PUT', body: JSON.stringify(payload) }),
+  previewMultiStrike: (payload: {
+    strikeCount: number;
+    capitalPercentage: number;
+    direction?: 'CE' | 'PE';
+  }) => request<MultiStrikeConfigResponse>('/api/multi-strike/preview', { method: 'POST', body: JSON.stringify(payload) }),
 };
