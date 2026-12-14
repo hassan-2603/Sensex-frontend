@@ -111,6 +111,26 @@ export interface StrategySnapshot {
     unrealizedPnl: string | null;
     isSimulated: boolean;
   } | null;
+  activePositions?: Array<{
+    id: string;
+    tradingSymbol: string;
+    exchange: string;
+    token: string;
+    optionType: 'CE' | 'PE';
+    strike: number;
+    expiry: string;
+    lotSize: number;
+    lots: number;
+    openQuantity: number;
+    averageEntryPrice: string;
+    currentOptionLtp: string | null;
+    initialStopLoss: string;
+    activeStopLoss: string;
+    breakevenTriggerPrice: string;
+    breakevenActivated: boolean;
+    unrealizedPnl: string | null;
+    isSimulated: boolean;
+  }>;
   realizedDailyPnl: string;
 }
 

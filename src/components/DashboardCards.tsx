@@ -24,9 +24,20 @@ function Card({ label, value, sub, tone = 'default' }: { label: string; value: s
 }
 
 export function DashboardCards({ sensex, strategy, zebu }: DashboardCardsProps) {
-  const pos = strategy?.activePosition;
+  const positions =
+    strategy?.activePositions && strategy.activePositions.length > 0
+      ? strategy.activePositions
+      : strategy?.activePosition
+        ? [strategy.activePosition]
+        : [];
+  const pos = positions[0] ?? null;
+  const totalOpenQty = positions.reduce((sum, p) => sum + p.openQuantity, 0);
+  const totalOpenLots = positions.reduce((sum, p) => sum + p.lots, 0);
   const changeNum = sensex?.change ? Number(sensex.change) : null;
-  const unrealizedNum = pos?.unrealizedPnl ? Number(pos.unrealizedPnl) : null;
+  const unrealizedNum =
+    positions.length > 0
+      ? positions.reduce((sum, p) => sum + Number(p.unrealizedPnl ?? 0), 0)
+      : null;
   const realizedNum = strategy?.realizedDailyPnl ? Number(strategy.realizedDailyPnl) : 0;
 
   return (
@@ -79,8 +90,20 @@ export function DashboardCards({ sensex, strategy, zebu }: DashboardCardsProps) 
 
       <Card
         label="Current Position"
-        value={pos ? pos.tradingSymbol : 'FLAT'}
-        sub={pos ? `${pos.optionType} | Qty ${pos.openQuantity} (${pos.lots}L)` : 'No open contract'}
+        value={
+          positions.length > 1
+            ? `${positions.length} OPEN LEGS`
+            : pos
+              ? pos.tradingSymbol
+              : 'FLAT'
+        }
+        sub={
+          positions.length > 1
+            ? `${pos?.optionType} | Total ${totalOpenQty} (${totalOpenLots}L)`
+            : pos
+              ? `${pos.optionType} | Qty ${pos.openQuantity} (${pos.lots}L)`
+              : 'No open contract'
+        }
       />
       <Card
         label="Option Entry"
@@ -106,8 +129,12 @@ export function DashboardCards({ sensex, strategy, zebu }: DashboardCardsProps) 
       />
       <Card
         label="Unrealized P&L"
-        value={pos?.unrealizedPnl ? `₹${pos.unrealizedPnl}` : '₹0.00'}
-        sub={pos ? 'Live option MTM' : 'No open position'}
+        value={
+          unrealizedNum !== null
+            ? `₹${unrealizedNum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+            : '₹0.00'
+        }
+        sub={positions.length > 1 ? `Combined (${positions.length} legs)` : pos ? 'Live option MTM' : 'No open position'}
         tone={unrealizedNum === null ? 'default' : unrealizedNum >= 0 ? 'green' : 'red'}
       />
       <Card
