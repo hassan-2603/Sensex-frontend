@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { OrderRecord } from '../types/trading';
 
 interface OrderBookPageProps {
@@ -6,19 +7,54 @@ interface OrderBookPageProps {
 }
 
 export function OrderBookPage({ orders, onRefresh }: OrderBookPageProps) {
+  const [selectedDate, setSelectedDate] = useState<string>('');
+
+  const filteredOrders = useMemo(() => {
+    if (!selectedDate) return orders;
+    return orders.filter((o) => {
+      if (o.tradingDate) return o.tradingDate === selectedDate;
+      const istDate = new Date(new Date(o.submittedAt).getTime() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      return istDate === selectedDate;
+    });
+  }, [orders, selectedDate]);
+
   return (
     <div className="rounded-xl border border-sky-200/80 bg-[#f0f9ff] p-5 text-black">
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-black">Order Book</h2>
-          <p className="text-xs text-neutral-700">Complete audit trail of internal & Zebu broker orders, partial fills, and rejections.</p>
+          <p className="text-xs text-neutral-700">
+            Complete audit trail of internal &amp; Zebu broker orders, partial fills, and rejections.
+            {selectedDate ? ` Showing ${filteredOrders.length} order(s) for ${selectedDate}.` : ''}
+          </p>
         </div>
-        <button
-          onClick={onRefresh}
-          className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-black hover:bg-neutral-100"
-        >
-          Refresh
-        </button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-1.5 text-xs font-medium text-neutral-800">
+            <span>Date:</span>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs text-black"
+            />
+          </label>
+          {selectedDate && (
+            <button
+              type="button"
+              onClick={() => setSelectedDate('')}
+              className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-medium text-black hover:bg-neutral-100"
+            >
+              All Dates
+            </button>
+          )}
+          <button
+            onClick={onRefresh}
+            className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-black hover:bg-neutral-100"
+          >
+            Refresh
+          </button>
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-lg border border-sky-200 bg-white">
@@ -37,14 +73,14 @@ export function OrderBookPage({ orders, onRefresh }: OrderBookPageProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-sky-100 font-mono text-black">
-            {orders.length === 0 ? (
+            {filteredOrders.length === 0 ? (
               <tr>
                 <td colSpan={9} className="py-8 text-center font-sans text-neutral-600">
-                  No orders recorded yet.
+                  {selectedDate ? `No orders found for ${selectedDate}.` : 'No orders recorded yet.'}
                 </td>
               </tr>
             ) : (
-              orders.map((o) => (
+              filteredOrders.map((o) => (
                 <tr key={o.id} className="hover:bg-[#f0f9ff]/60">
                   <td className="px-3 py-2.5 text-neutral-700">{new Date(o.submittedAt).toLocaleString()}</td>
                   <td className="px-3 py-2.5">
