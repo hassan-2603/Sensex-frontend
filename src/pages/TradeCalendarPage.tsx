@@ -14,6 +14,13 @@ export function TradeCalendarPage() {
   const todayIst = useMemo(() => getCurrentIstDate(), []);
   const [yearMonth, setYearMonth] = useState(() => todayIst.slice(0, 7));
   const [entries, setEntries] = useState<CalendarMonthEntry[]>([]);
+  const [overallSummary, setOverallSummary] = useState<{
+    combinedNetPnl: string;
+    totalDays: number;
+    profitableDays: number;
+    losingDays: number;
+    noTradeDays: number;
+  } | null>(null);
   const [selectedDate, setSelectedDate] = useState<string>(todayIst);
   const [dayDetail, setDayDetail] = useState<CalendarDayDetail | null>(null);
   const [loadingMonth, setLoadingMonth] = useState(false);
@@ -24,6 +31,7 @@ export function TradeCalendarPage() {
     try {
       const res = await api.getCalendarMonth(ym);
       setEntries(res.entries);
+      if (res.overallSummary) setOverallSummary(res.overallSummary);
     } finally {
       setLoadingMonth(false);
     }
@@ -100,8 +108,43 @@ export function TradeCalendarPage() {
     });
   }, [yearMonth]);
 
+  const combinedPnlNum = overallSummary ? Number(overallSummary.combinedNetPnl) : 0;
+
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-sky-200/80 bg-[#f0f9ff] px-5 py-4 text-black">
+        <div>
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-700">
+            Combined Net P&amp;L (All Dates)
+          </div>
+          <div
+            className={`mt-1 font-mono text-2xl font-bold tabular-nums ${
+              combinedPnlNum > 0 ? 'text-emerald-700' : combinedPnlNum < 0 ? 'text-red-600' : 'text-black'
+            }`}
+          >
+            {combinedPnlNum > 0 ? '+' : combinedPnlNum < 0 ? '-' : ''}₹
+            {Math.abs(combinedPnlNum).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+        </div>
+
+        {overallSummary && (
+          <div className="flex flex-wrap gap-3 text-xs">
+            <div className="rounded-lg border border-sky-200 bg-white px-3 py-2 text-center">
+              <div className="text-[10px] font-semibold uppercase text-neutral-600">Total Days</div>
+              <div className="mt-0.5 font-mono font-bold text-black">{overallSummary.totalDays}</div>
+            </div>
+            <div className="rounded-lg border border-sky-200 bg-white px-3 py-2 text-center">
+              <div className="text-[10px] font-semibold uppercase text-neutral-600">Profit Days</div>
+              <div className="mt-0.5 font-mono font-bold text-emerald-700">{overallSummary.profitableDays}</div>
+            </div>
+            <div className="rounded-lg border border-sky-200 bg-white px-3 py-2 text-center">
+              <div className="text-[10px] font-semibold uppercase text-neutral-600">Loss Days</div>
+              <div className="mt-0.5 font-mono font-bold text-red-600">{overallSummary.losingDays}</div>
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="rounded-xl border border-sky-200/80 bg-[#f0f9ff] p-5 text-black lg:col-span-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">

@@ -105,7 +105,17 @@ export const api = {
 
   // Trade Calendar
   getCalendarMonth: (month: string) =>
-    request<{ month: string; entries: CalendarMonthEntry[] }>(`/api/calendar/month?month=${encodeURIComponent(month)}`),
+    request<{
+      month: string;
+      entries: CalendarMonthEntry[];
+      overallSummary?: {
+        combinedNetPnl: string;
+        totalDays: number;
+        profitableDays: number;
+        losingDays: number;
+        noTradeDays: number;
+      };
+    }>(`/api/calendar/month?month=${encodeURIComponent(month)}`),
   getCalendarDay: (date: string) =>
     request<{ tradingDate: string; exists: boolean; detail: CalendarDayDetail | null }>(`/api/calendar/day/${encodeURIComponent(date)}`),
 
