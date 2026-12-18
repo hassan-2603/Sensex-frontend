@@ -15,6 +15,7 @@ import { ZebuAccountPage } from './pages/ZebuAccountPage';
 import { api } from './services/api';
 import {
   CandlePoint,
+  ChartMarker,
   ExecutionLogEntry,
   LiveSensexSnapshot,
   NavTab,
@@ -36,6 +37,8 @@ export default function App() {
   const [strategy, setStrategy] = useState<StrategySnapshot | null>(null);
   const [config, setConfig] = useState<StrategyConfig | null>(null);
   const [candles, setCandles] = useState<CandlePoint[]>([]);
+  const [liveCandle, setLiveCandle] = useState<CandlePoint | null>(null);
+  const [chartMarkers, setChartMarkers] = useState<ChartMarker[]>([]);
   const [logs, setLogs] = useState<ExecutionLogEntry[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [trades, setTrades] = useState<TradeRecord[]>([]);
@@ -56,7 +59,11 @@ export default function App() {
     if (s.status === 'fulfilled') setSensex(s.value);
     if (st.status === 'fulfilled') setStrategy(st.value);
     if (cfg.status === 'fulfilled') setConfig(cfg.value);
-    if (cnd.status === 'fulfilled') setCandles(cnd.value.candles);
+    if (cnd.status === 'fulfilled') {
+      setCandles(cnd.value.candles);
+      setLiveCandle(cnd.value.candles.length > 0 ? cnd.value.candles[cnd.value.candles.length - 1] : null);
+      setChartMarkers(cnd.value.markers ?? []);
+    }
     if (lg.status === 'fulfilled') setLogs(lg.value.logs);
     if (ord.status === 'fulfilled') setOrders(ord.value.orders);
     if (trd.status === 'fulfilled') setTrades(trd.value.trades);
@@ -66,16 +73,6 @@ export default function App() {
     void loadAll();
   }, [loadAll]);
 
-  // Periodically refresh SENSEX quote & candles so chart stays live even when Zebu WS is offline
-  useEffect(() => {
-    const timer = window.setInterval(async () => {
-      const [s, cnd] = await Promise.allSettled([api.getSensex(), api.getCandles(chartSeries)]);
-      if (s.status === 'fulfilled') setSensex(s.value);
-      if (cnd.status === 'fulfilled' && cnd.value.candles.length > 0) setCandles(cnd.value.candles);
-    }, 15_000);
-    return () => window.clearInterval(timer);
-  }, [chartSeries]);
-
   const { wsConnected } = useTradingSocket({
     onSensexTick: (snap) => setSensex(snap),
     onStrategyState: (st) => setStrategy(st),
@@ -83,17 +80,24 @@ export default function App() {
     onExecutionLog: (entry) => setLogs((prev) => [entry, ...prev].slice(0, 200)),
     onCandleUpdate: (seriesType, bar) => {
       if (seriesType !== chartSeries) return;
-      setCandles((prev) => {
-        const idx = prev.findIndex((c) => c.time === bar.time);
-        if (idx >= 0) {
-          const copy = [...prev];
-          copy[idx] = bar;
-          return copy;
-        }
-        return [...prev, bar].sort((a, b) => a.time - b.time);
-      });
+      setLiveCandle(bar);
     },
   });
+
+  // Only poll when WebSocket is disconnected so live WS drives zero-lag updates without interrupting chart zoom
+  useEffect(() => {
+    if (wsConnected) return;
+    const timer = window.setInterval(async () => {
+      const [s, cnd] = await Promise.allSettled([api.getSensex(), api.getCandles(chartSeries)]);
+      if (s.status === 'fulfilled') setSensex(s.value);
+      if (cnd.status === 'fulfilled' && cnd.value.candles.length > 0) {
+        setCandles(cnd.value.candles);
+        setLiveCandle(cnd.value.candles[cnd.value.candles.length - 1]);
+        setChartMarkers(cnd.value.markers ?? []);
+      }
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [chartSeries, wsConnected]);
 
   const runAction = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -124,6 +128,8 @@ export default function App() {
               <div className="space-y-5 lg:col-span-8">
                 <SensexChart
                   candles={candles}
+                  liveCandle={liveCandle}
+                  markers={chartMarkers}
                   seriesType={chartSeries}
                   onChangeSeries={setChartSeries}
                   strategy={strategy}

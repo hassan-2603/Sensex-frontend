@@ -63,8 +63,17 @@ export interface CandlePoint {
   high: number;
   low: number;
   close: number;
+  volume?: number;
   isComplete?: boolean;
   source?: string;
+}
+
+export interface ChartMarker {
+  time: number;
+  position: 'aboveBar' | 'belowBar';
+  color: string;
+  shape: 'arrowUp' | 'arrowDown' | 'circle';
+  text: string;
 }
 
 export interface StrategySnapshot {

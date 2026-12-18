@@ -9,6 +9,21 @@ interface SocketCallbacks {
   onZebuStatus?: (status: ZebuStatus) => void;
 }
 
+export function resolveTradingWsUrl(): string {
+  const configuredWs = import.meta.env.VITE_WS_URL as string | undefined;
+  if (configuredWs && configuredWs.trim()) {
+    return configuredWs.trim();
+  }
+
+  const apiBase = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.trim().replace(/\/+$/, '');
+  if (apiBase) {
+    return `${apiBase.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:')}/ws`;
+  }
+
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${protocol}//${window.location.host}/ws`;
+}
+
 export function useTradingSocket(callbacks: SocketCallbacks) {
   const [wsConnected, setWsConnected] = useState(false);
   const cbRef = useRef(callbacks);
@@ -20,9 +35,7 @@ export function useTradingSocket(callbacks: SocketCallbacks) {
     let unmounted = false;
 
     const connect = () => {
-      const configuredWs = import.meta.env.VITE_WS_URL as string | undefined;
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = configuredWs && configuredWs.trim() ? configuredWs.trim() : `${protocol}//${window.location.host}/ws/live`;
+      const url = resolveTradingWsUrl();
       ws = new WebSocket(url);
 
       ws.onopen = () => {
@@ -32,10 +45,11 @@ export function useTradingSocket(callbacks: SocketCallbacks) {
       ws.onmessage = (evt) => {
         try {
           const msg = JSON.parse(evt.data);
-          if (msg.type === 'SENSEX_TICK') {
+          if (msg.type === 'SENSEX_TICK' || msg.type === 'tick') {
             cbRef.current.onSensexTick?.(msg.data);
-          } else if (msg.type === 'CANDLE_UPDATE' || msg.type === 'CANDLE_CLOSED') {
-            cbRef.current.onCandleUpdate?.(msg.data.seriesType, msg.data);
+          } else if (msg.type === 'CANDLE_UPDATE' || msg.type === 'CANDLE_CLOSED' || msg.type === 'candle') {
+            const bar = msg.data ?? msg;
+            cbRef.current.onCandleUpdate?.(bar.seriesType ?? 'ACTUAL_SENSEX', bar);
           } else if (msg.type === 'STRATEGY_STATE') {
             cbRef.current.onStrategyState?.(msg.data);
           } else if (msg.type === 'EXECUTION_LOG') {
@@ -51,8 +65,12 @@ export function useTradingSocket(callbacks: SocketCallbacks) {
       ws.onclose = () => {
         if (!unmounted) {
           setWsConnected(false);
-          reconnectTimer = window.setTimeout(connect, 3000);
+          reconnectTimer = window.setTimeout(connect, 2000);
         }
+      };
+
+      ws.onerror = () => {
+        ws?.close();
       };
     };
 

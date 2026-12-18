@@ -1,21 +1,58 @@
 import { useEffect, useRef, useState } from 'react';
-import { createChart, CrosshairMode, IChartApi, IPriceLine, ISeriesApi, LineStyle, UTCTimestamp } from 'lightweight-charts';
+import {
+  createChart,
+  CrosshairMode,
+  IChartApi,
+  IPriceLine,
+  ISeriesApi,
+  LineStyle,
+  SeriesMarker,
+  TickMarkType,
+  Time,
+  UTCTimestamp,
+} from 'lightweight-charts';
 import { Maximize2 } from 'lucide-react';
-import { CandlePoint, LiveSensexSnapshot, StrategySnapshot } from '../types/trading';
+import { CandlePoint, ChartMarker, LiveSensexSnapshot, StrategySnapshot } from '../types/trading';
+
+const istAxisFormatter = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+const istCrosshairFormatter = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: '2-digit',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+function formatIstUnix(time: Time, includeDate = false): string {
+  const sec = typeof time === 'number' ? time : Number(time);
+  if (!Number.isFinite(sec)) return '';
+  const d = new Date(sec * 1000);
+  return includeDate ? `${istCrosshairFormatter.format(d)} IST` : istAxisFormatter.format(d);
+}
 
 interface SensexChartProps {
   candles: CandlePoint[];
+  liveCandle?: CandlePoint | null;
+  markers?: ChartMarker[];
   seriesType: 'ACTUAL_SENSEX' | 'SYNTHETIC_SENSEX';
   onChangeSeries: (series: 'ACTUAL_SENSEX' | 'SYNTHETIC_SENSEX') => void;
   strategy: StrategySnapshot | null;
   sensex: LiveSensexSnapshot | null;
 }
 
-export function SensexChart({ candles, seriesType, onChangeSeries, strategy, sensex }: SensexChartProps) {
+export function SensexChart({ candles, liveCandle, markers = [], seriesType, onChangeSeries, strategy, sensex }: SensexChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const priceLinesRef = useRef<IPriceLine[]>([]);
+  const loadedSignatureRef = useRef<string>('');
   const [hoverBar, setHoverBar] = useState<{ o: number; h: number; l: number; c: number } | null>(null);
 
   useEffect(() => {
@@ -40,12 +77,19 @@ export function SensexChart({ candles, seriesType, onChangeSeries, strategy, sen
         borderColor: '#cbd5e1',
         scaleMargins: { top: 0.1, bottom: 0.1 },
       },
+      localization: {
+        timeFormatter: (time: Time) => formatIstUnix(time, true),
+      },
       timeScale: {
         borderColor: '#cbd5e1',
         timeVisible: true,
         secondsVisible: false,
         rightOffset: 6,
         barSpacing: 8,
+        tickMarkFormatter: (time: Time, tickMarkType: TickMarkType) => {
+          const includeDate = tickMarkType === TickMarkType.DayOfMonth || tickMarkType === TickMarkType.Month;
+          return formatIstUnix(time, includeDate);
+        },
       },
       handleScroll: {
         mouseWheel: true,
@@ -99,23 +143,63 @@ export function SensexChart({ candles, seriesType, onChangeSeries, strategy, sen
     };
   }, []);
 
+  // Initial load / backfill / series switch -> setData + fitContent cleanly without disturbing user zoom during live ticks
   useEffect(() => {
     const s = seriesRef.current;
     if (!s) return;
 
-    const formatted = candles.map((c) => ({
+    const sorted = [...candles].sort((a, b) => a.time - b.time);
+    const formatted = sorted.map((c) => ({
       time: c.time as UTCTimestamp,
       open: c.open,
       high: c.high,
       low: c.low,
       close: c.close,
     }));
+
     s.setData(formatted);
 
-    if (formatted.length > 0) {
+    const sig = `${seriesType}:${sorted.length > 0 ? sorted[0].time : 0}:${sorted.length > 10 ? 'hist' : sorted.length}`;
+    if (formatted.length > 0 && loadedSignatureRef.current !== sig) {
+      loadedSignatureRef.current = sig;
       chartRef.current?.timeScale().fitContent();
     }
-  }, [candles]);
+  }, [candles, seriesType]);
+
+  // Real-time WebSocket candle updates -> lightweight-charts series.update() directly (<200ms zero-lag)
+  useEffect(() => {
+    const s = seriesRef.current;
+    if (!s || !liveCandle) return;
+
+    try {
+      s.update({
+        time: liveCandle.time as UTCTimestamp,
+        open: liveCandle.open,
+        high: liveCandle.high,
+        low: liveCandle.low,
+        close: liveCandle.close,
+      });
+    } catch {
+      // ignore out-of-order edge tick
+    }
+  }, [liveCandle]);
+
+  // Signal / Entry / Exit markers overlay
+  useEffect(() => {
+    const s = seriesRef.current;
+    if (!s) return;
+
+    const formattedMarkers: SeriesMarker<Time>[] = [...markers]
+      .sort((a, b) => a.time - b.time)
+      .map((m) => ({
+        time: m.time as UTCTimestamp,
+        position: m.position,
+        color: m.color,
+        shape: m.shape,
+        text: m.text,
+      }));
+    s.setMarkers(formattedMarkers);
+  }, [markers, candles]);
 
   useEffect(() => {
     const s = seriesRef.current;
@@ -169,7 +253,7 @@ export function SensexChart({ candles, seriesType, onChangeSeries, strategy, sen
     }
   }, [strategy?.dayOpenSynthetic, strategy?.ceTrigger, strategy?.peTrigger]);
 
-  const latestBar = candles.length > 0 ? candles[candles.length - 1] : null;
+  const latestBar = liveCandle ?? (candles.length > 0 ? candles[candles.length - 1] : null);
   const displayBar = hoverBar ?? (latestBar ? { o: latestBar.open, h: latestBar.high, l: latestBar.low, c: latestBar.close } : null);
   const barUp = displayBar ? displayBar.c >= displayBar.o : true;
 
