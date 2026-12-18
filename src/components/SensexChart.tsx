@@ -3,7 +3,6 @@ import {
   createChart,
   CrosshairMode,
   IChartApi,
-  IPriceLine,
   ISeriesApi,
   LineStyle,
   SeriesMarker,
@@ -12,7 +11,7 @@ import {
   UTCTimestamp,
 } from 'lightweight-charts';
 import { Maximize2 } from 'lucide-react';
-import { CandlePoint, ChartMarker, LiveSensexSnapshot, StrategySnapshot } from '../types/trading';
+import { CandlePoint, ChartMarker, DailyChartLevel, LiveSensexSnapshot, StrategySnapshot } from '../types/trading';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 const IST_OFFSET_SEC = 19_800; // +05:30 IST in seconds
@@ -50,18 +49,32 @@ interface SensexChartProps {
   candles: CandlePoint[];
   liveCandle?: CandlePoint | null;
   markers?: ChartMarker[];
+  dailyLevels?: DailyChartLevel[];
   seriesType: 'ACTUAL_SENSEX' | 'SYNTHETIC_SENSEX';
   onChangeSeries: (series: 'ACTUAL_SENSEX' | 'SYNTHETIC_SENSEX') => void;
   strategy: StrategySnapshot | null;
   sensex: LiveSensexSnapshot | null;
 }
 
-export function SensexChart({ candles, liveCandle, markers = [], seriesType, onChangeSeries, strategy, sensex }: SensexChartProps) {
+export function SensexChart({
+  candles,
+  liveCandle,
+  markers = [],
+  dailyLevels = [],
+  seriesType,
+  onChangeSeries,
+  strategy,
+  sensex,
+}: SensexChartProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
-  const priceLinesRef = useRef<IPriceLine[]>([]);
-  const triggerRangeRef = useRef<{ min: number | null; max: number | null }>({ min: null, max: null });
+  const levelSeriesRef = useRef<ISeriesApi<'Line'>[]>([]);
+  const todayLineRefs = useRef<{
+    open?: { series: ISeriesApi<'Line'>; value: number };
+    ce?: { series: ISeriesApi<'Line'>; value: number };
+    pe?: { series: ISeriesApi<'Line'>; value: number };
+  }>({});
   const loadedSignatureRef = useRef<string>('');
   const [hoverBar, setHoverBar] = useState<{ o: number; h: number; l: number; c: number } | null>(null);
 
@@ -118,15 +131,6 @@ export function SensexChart({ candles, liveCandle, markers = [], seriesType, onC
       borderVisible: false,
       wickUpColor: '#16a34a',
       wickDownColor: '#dc2626',
-      autoscaleInfoProvider: (original: () => { priceRange?: { minValue: number; maxValue: number } } | null) => {
-        const res = original();
-        if (!res || !res.priceRange) return res;
-        let { minValue, maxValue } = res.priceRange;
-        const { min, max } = triggerRangeRef.current;
-        if (min !== null && min < minValue) minValue = min;
-        if (max !== null && max > maxValue) maxValue = max;
-        return { ...res, priceRange: { minValue, maxValue } };
-      },
     });
 
     chart.subscribeCrosshairMove((param) => {
@@ -153,6 +157,8 @@ export function SensexChart({ candles, liveCandle, markers = [], seriesType, onC
 
     return () => {
       window.removeEventListener('resize', handleResize);
+      levelSeriesRef.current = [];
+      todayLineRefs.current = {};
       chart.remove();
       chartRef.current = null;
       seriesRef.current = null;
@@ -197,13 +203,20 @@ export function SensexChart({ candles, liveCandle, markers = [], seriesType, onC
     if (!s || !liveCandle) return;
 
     try {
+      const t = liveCandle.time as UTCTimestamp;
       s.update({
-        time: liveCandle.time as UTCTimestamp,
+        time: t,
         open: liveCandle.open,
         high: liveCandle.high,
         low: liveCandle.low,
         close: liveCandle.close,
       });
+
+      // Extend today's per-day Open / CE / PE horizontal lines smoothly onto the live forming bar
+      const refs = todayLineRefs.current;
+      if (refs.open) refs.open.series.update({ time: t, value: refs.open.value });
+      if (refs.ce) refs.ce.series.update({ time: t, value: refs.ce.value });
+      if (refs.pe) refs.pe.series.update({ time: t, value: refs.pe.value });
     } catch {
       // ignore out-of-order edge tick
     }
@@ -228,71 +241,107 @@ export function SensexChart({ candles, liveCandle, markers = [], seriesType, onC
     s.setMarkers(formattedMarkers);
   }, [markers, candles]);
 
+  // Per-day isolated trigger lines (09:15 Open Ref, CE +0.5% green, PE -0.5% red) scoped strictly to each day's own candles
   useEffect(() => {
-    const s = seriesRef.current;
-    if (!s) return;
+    const chart = chartRef.current;
+    if (!chart) return;
 
-    // Remove previously drawn trigger lines so they never stack/duplicate on candle updates
-    for (const line of priceLinesRef.current) {
+    for (const ls of levelSeriesRef.current) {
       try {
-        s.removePriceLine(line);
+        chart.removeSeries(ls);
       } catch {
         // ignore
       }
     }
-    priceLinesRef.current = [];
+    levelSeriesRef.current = [];
+    todayLineRefs.current = {};
 
-    const levels: number[] = [];
-    if (strategy?.dayOpenSynthetic) {
-      const p = Number(strategy.dayOpenSynthetic);
-      if (Number.isFinite(p) && p > 0) levels.push(p);
-      priceLinesRef.current.push(
-        s.createPriceLine({
-          price: p,
+    const sortedCandles = [...candles].sort((a, b) => a.time - b.time);
+    if (sortedCandles.length === 0) return;
+
+    const effectiveDays: DailyChartLevel[] = [...dailyLevels];
+    if (
+      strategy?.tradingDate &&
+      strategy.ceTrigger &&
+      strategy.peTrigger &&
+      !effectiveDays.some((d) => d.tradingDate === strategy.tradingDate)
+    ) {
+      const todayPrefix = strategy.tradingDate;
+      const todayTimes = sortedCandles
+        .filter((c) => {
+          const clk = getIstClock(c.time);
+          const monthIdx = MONTHS.indexOf(clk.month) + 1;
+          const dStr = `${clk.year}-${String(monthIdx).padStart(2, '0')}-${clk.day}`;
+          return dStr === todayPrefix;
+        })
+        .map((c) => c.time);
+      if (todayTimes.length > 0) {
+        effectiveDays.push({
+          tradingDate: todayPrefix,
+          startTime: todayTimes[0],
+          endTime: todayTimes[todayTimes.length - 1],
+          openRef: strategy.dayOpenSynthetic ? Number(strategy.dayOpenSynthetic) : null,
+          ceTrigger: Number(strategy.ceTrigger),
+          peTrigger: Number(strategy.peTrigger),
+          isToday: true,
+        });
+      }
+    }
+
+    for (const day of effectiveDays) {
+      const dayTimes = sortedCandles
+        .filter((c) => c.time >= day.startTime && c.time <= day.endTime)
+        .map((c) => c.time);
+      if (dayTimes.length === 0) continue;
+
+      if (day.openRef && Number.isFinite(day.openRef)) {
+        const openLine = chart.addLineSeries({
           color: '#111827',
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
-          axisLabelVisible: true,
-          title: '09:15 Open Ref',
-        })
-      );
-    }
-    if (strategy?.ceTrigger) {
-      const p = Number(strategy.ceTrigger);
-      if (Number.isFinite(p) && p > 0) levels.push(p);
-      priceLinesRef.current.push(
-        s.createPriceLine({
-          price: p,
+          priceLineVisible: false,
+          crosshairMarkerVisible: false,
+          lastValueVisible: day.isToday,
+          title: day.isToday ? '09:15 Open Ref' : '',
+        });
+        openLine.setData(dayTimes.map((t) => ({ time: t as UTCTimestamp, value: day.openRef! })));
+        levelSeriesRef.current.push(openLine);
+        if (day.isToday) todayLineRefs.current.open = { series: openLine, value: day.openRef };
+      }
+
+      if (Number.isFinite(day.ceTrigger)) {
+        const ceLine = chart.addLineSeries({
           color: '#16a34a',
           lineWidth: 2,
           lineStyle: LineStyle.Solid,
-          axisLabelVisible: true,
-          title: 'CE +0.5%',
-        })
-      );
-    }
-    if (strategy?.peTrigger) {
-      const p = Number(strategy.peTrigger);
-      if (Number.isFinite(p) && p > 0) levels.push(p);
-      priceLinesRef.current.push(
-        s.createPriceLine({
-          price: p,
+          priceLineVisible: false,
+          crosshairMarkerVisible: false,
+          lastValueVisible: day.isToday,
+          title: day.isToday ? 'CE +0.5%' : '',
+        });
+        ceLine.setData(dayTimes.map((t) => ({ time: t as UTCTimestamp, value: day.ceTrigger })));
+        levelSeriesRef.current.push(ceLine);
+        if (day.isToday) todayLineRefs.current.ce = { series: ceLine, value: day.ceTrigger };
+      }
+
+      if (Number.isFinite(day.peTrigger)) {
+        const peLine = chart.addLineSeries({
           color: '#dc2626',
           lineWidth: 2,
           lineStyle: LineStyle.Solid,
-          axisLabelVisible: true,
-          title: 'PE -0.5%',
-        })
-      );
+          priceLineVisible: false,
+          crosshairMarkerVisible: false,
+          lastValueVisible: day.isToday,
+          title: day.isToday ? 'PE -0.5%' : '',
+        });
+        peLine.setData(dayTimes.map((t) => ({ time: t as UTCTimestamp, value: day.peTrigger })));
+        levelSeriesRef.current.push(peLine);
+        if (day.isToday) todayLineRefs.current.pe = { series: peLine, value: day.peTrigger };
+      }
     }
 
-    triggerRangeRef.current =
-      levels.length > 0
-        ? { min: Math.min(...levels), max: Math.max(...levels) }
-        : { min: null, max: null };
-
-    chartRef.current?.priceScale('right').applyOptions({ autoScale: true });
-  }, [strategy?.dayOpenSynthetic, strategy?.ceTrigger, strategy?.peTrigger, seriesType, candles]);
+    chart.priceScale('right').applyOptions({ autoScale: true });
+  }, [dailyLevels, candles, seriesType, strategy?.tradingDate, strategy?.dayOpenSynthetic, strategy?.ceTrigger, strategy?.peTrigger]);
 
   const latestBar = liveCandle ?? (candles.length > 0 ? candles[candles.length - 1] : null);
   const displayBar = hoverBar ?? (latestBar ? { o: latestBar.open, h: latestBar.high, l: latestBar.low, c: latestBar.close } : null);

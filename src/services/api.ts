@@ -6,6 +6,7 @@ import {
   CapitalConfigResponse,
   CapitalPreview,
   ChartMarker,
+  DailyChartLevel,
   ExecutionLogEntry,
   LiveSensexSnapshot,
   MultiStrikeConfigResponse,
@@ -61,7 +62,7 @@ export const api = {
   // Market Data
   getSensex: () => request<LiveSensexSnapshot>('/api/market/sensex'),
   getCandles: (series: 'ACTUAL_SENSEX' | 'SYNTHETIC_SENSEX') =>
-    request<{ series: string; candles: CandlePoint[]; markers?: ChartMarker[] }>(`/api/market/candles?series=${series}`),
+    request<{ series: string; candles: CandlePoint[]; markers?: ChartMarker[]; dailyLevels?: DailyChartLevel[] }>(`/api/market/candles?series=${series}`),
   getOptionChain: () => request<{ count: number; lastRefreshedAt: string | null; contracts: Array<Record<string, unknown>> }>('/api/market/option-chain'),
 
   // Strategy

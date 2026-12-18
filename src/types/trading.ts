@@ -76,6 +76,16 @@ export interface ChartMarker {
   text: string;
 }
 
+export interface DailyChartLevel {
+  tradingDate: string;
+  startTime: number;
+  endTime: number;
+  openRef: number | null;
+  ceTrigger: number;
+  peTrigger: number;
+  isToday: boolean;
+}
+
 export interface StrategySnapshot {
   tradingDate: string;
   serverTimeIst: string;

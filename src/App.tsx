@@ -16,6 +16,7 @@ import { api } from './services/api';
 import {
   CandlePoint,
   ChartMarker,
+  DailyChartLevel,
   ExecutionLogEntry,
   LiveSensexSnapshot,
   NavTab,
@@ -39,6 +40,7 @@ export default function App() {
   const [candles, setCandles] = useState<CandlePoint[]>([]);
   const [liveCandle, setLiveCandle] = useState<CandlePoint | null>(null);
   const [chartMarkers, setChartMarkers] = useState<ChartMarker[]>([]);
+  const [dailyLevels, setDailyLevels] = useState<DailyChartLevel[]>([]);
   const [logs, setLogs] = useState<ExecutionLogEntry[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [trades, setTrades] = useState<TradeRecord[]>([]);
@@ -63,6 +65,7 @@ export default function App() {
       setCandles(cnd.value.candles);
       setLiveCandle(cnd.value.candles.length > 0 ? cnd.value.candles[cnd.value.candles.length - 1] : null);
       setChartMarkers(cnd.value.markers ?? []);
+      setDailyLevels(cnd.value.dailyLevels ?? []);
     }
     if (lg.status === 'fulfilled') setLogs(lg.value.logs);
     if (ord.status === 'fulfilled') setOrders(ord.value.orders);
@@ -94,6 +97,7 @@ export default function App() {
         setCandles(cnd.value.candles);
         setLiveCandle(cnd.value.candles[cnd.value.candles.length - 1]);
         setChartMarkers(cnd.value.markers ?? []);
+        setDailyLevels(cnd.value.dailyLevels ?? []);
       }
     }, 15_000);
     return () => window.clearInterval(timer);
@@ -130,6 +134,7 @@ export default function App() {
                   candles={candles}
                   liveCandle={liveCandle}
                   markers={chartMarkers}
+                  dailyLevels={dailyLevels}
                   seriesType={chartSeries}
                   onChangeSeries={setChartSeries}
                   strategy={strategy}
