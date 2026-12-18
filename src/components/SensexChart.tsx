@@ -14,27 +14,36 @@ import {
 import { Maximize2 } from 'lucide-react';
 import { CandlePoint, ChartMarker, LiveSensexSnapshot, StrategySnapshot } from '../types/trading';
 
-const istAxisFormatter = new Intl.DateTimeFormat('en-IN', {
-  timeZone: 'Asia/Kolkata',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-});
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
+const IST_OFFSET_SEC = 19_800; // +05:30 IST in seconds
 
-const istCrosshairFormatter = new Intl.DateTimeFormat('en-IN', {
-  timeZone: 'Asia/Kolkata',
-  day: '2-digit',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-});
+function getIstClock(sec: number) {
+  const ist = new Date((sec + IST_OFFSET_SEC) * 1000);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    year: String(ist.getUTCFullYear()),
+    month: MONTHS[ist.getUTCMonth()],
+    day: pad(ist.getUTCDate()),
+    hh: pad(ist.getUTCHours()),
+    mm: pad(ist.getUTCMinutes()),
+  };
+}
 
-function formatIstUnix(time: Time, includeDate = false): string {
+function formatIstTickMark(time: Time, tickMarkType: TickMarkType): string | null {
+  const sec = typeof time === 'number' ? time : Number(time);
+  if (!Number.isFinite(sec)) return null;
+  const t = getIstClock(sec);
+  if (tickMarkType === TickMarkType.Year) return t.year;
+  if (tickMarkType === TickMarkType.Month) return `${t.month} ${t.year.slice(-2)}`;
+  if (tickMarkType === TickMarkType.DayOfMonth) return `${t.day} ${t.month}`; // Short (<=6 chars) so day boundaries stay crisp on continuous multi-day charts
+  return `${t.hh}:${t.mm}`;
+}
+
+function formatIstCrosshair(time: Time): string {
   const sec = typeof time === 'number' ? time : Number(time);
   if (!Number.isFinite(sec)) return '';
-  const d = new Date(sec * 1000);
-  return includeDate ? `${istCrosshairFormatter.format(d)} IST` : istAxisFormatter.format(d);
+  const t = getIstClock(sec);
+  return `${t.day} ${t.month} ${t.hh}:${t.mm} IST`;
 }
 
 interface SensexChartProps {
@@ -79,7 +88,7 @@ export function SensexChart({ candles, liveCandle, markers = [], seriesType, onC
         scaleMargins: { top: 0.1, bottom: 0.1 },
       },
       localization: {
-        timeFormatter: (time: Time) => formatIstUnix(time, true),
+        timeFormatter: (time: Time) => formatIstCrosshair(time),
       },
       timeScale: {
         borderColor: '#cbd5e1',
@@ -87,10 +96,7 @@ export function SensexChart({ candles, liveCandle, markers = [], seriesType, onC
         secondsVisible: false,
         rightOffset: 6,
         barSpacing: 8,
-        tickMarkFormatter: (time: Time, tickMarkType: TickMarkType) => {
-          const includeDate = tickMarkType === TickMarkType.DayOfMonth || tickMarkType === TickMarkType.Month;
-          return formatIstUnix(time, includeDate);
-        },
+        tickMarkFormatter: (time: Time, tickMarkType: TickMarkType) => formatIstTickMark(time, tickMarkType),
       },
       handleScroll: {
         mouseWheel: true,
@@ -172,7 +178,16 @@ export function SensexChart({ candles, liveCandle, markers = [], seriesType, onC
     const sig = `${seriesType}:${sorted.length > 0 ? sorted[0].time : 0}:${sorted.length > 10 ? 'hist' : sorted.length}`;
     if (formatted.length > 0 && loadedSignatureRef.current !== sig) {
       loadedSignatureRef.current = sig;
-      chartRef.current?.timeScale().fitContent();
+      // Show recent ~180 bars clearly zoomed in while keeping all previous days scrollable to the left
+      const ts = chartRef.current?.timeScale();
+      if (formatted.length > 220) {
+        ts?.setVisibleLogicalRange({
+          from: formatted.length - 180,
+          to: formatted.length + 6,
+        });
+      } else {
+        ts?.fitContent();
+      }
     }
   }, [candles, seriesType]);
 
@@ -194,12 +209,14 @@ export function SensexChart({ candles, liveCandle, markers = [], seriesType, onC
     }
   }, [liveCandle]);
 
-  // Signal / Entry / Exit markers overlay
+  // Signal / Entry / Exit markers overlay (filtered cleanly to loaded candle window)
   useEffect(() => {
     const s = seriesRef.current;
     if (!s) return;
 
+    const minTime = candles.length > 0 ? Math.min(...candles.map((c) => c.time)) : 0;
     const formattedMarkers: SeriesMarker<Time>[] = [...markers]
+      .filter((m) => candles.length > 0 && m.time >= minTime)
       .sort((a, b) => a.time - b.time)
       .map((m) => ({
         time: m.time as UTCTimestamp,
