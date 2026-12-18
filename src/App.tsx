@@ -38,7 +38,7 @@ export default function App() {
   const [strategy, setStrategy] = useState<StrategySnapshot | null>(null);
   const [config, setConfig] = useState<StrategyConfig | null>(null);
   const [candles, setCandles] = useState<CandlePoint[]>([]);
-  const [liveCandle, setLiveCandle] = useState<CandlePoint | null>(null);
+  const [liveCandle, setLiveCandle] = useState<{ seriesType: string; bar: CandlePoint } | null>(null);
   const [chartMarkers, setChartMarkers] = useState<ChartMarker[]>([]);
   const [dailyLevels, setDailyLevels] = useState<DailyChartLevel[]>([]);
   const [logs, setLogs] = useState<ExecutionLogEntry[]>([]);
@@ -46,13 +46,23 @@ export default function App() {
   const [trades, setTrades] = useState<TradeRecord[]>([]);
   const [busy, setBusy] = useState(false);
 
+  const handleChangeSeries = useCallback((nextSeries: 'ACTUAL_SENSEX' | 'SYNTHETIC_SENSEX') => {
+    if (nextSeries === chartSeries) return;
+    setCandles([]);
+    setLiveCandle(null);
+    setChartMarkers([]);
+    setDailyLevels([]);
+    setChartSeries(nextSeries);
+  }, [chartSeries]);
+
   const loadAll = useCallback(async () => {
+    const requestedSeries = chartSeries;
     const [z, s, st, cfg, cnd, lg, ord, trd] = await Promise.allSettled([
       api.getZebuStatus(),
       api.getSensex(),
       api.getStrategyStatus(),
       api.getStrategyConfig(),
-      api.getCandles(chartSeries),
+      api.getCandles(requestedSeries),
       api.getLogs(),
       api.getOrders(),
       api.getTrades(),
@@ -63,7 +73,8 @@ export default function App() {
     if (cfg.status === 'fulfilled') setConfig(cfg.value);
     if (cnd.status === 'fulfilled') {
       setCandles(cnd.value.candles);
-      setLiveCandle(cnd.value.candles.length > 0 ? cnd.value.candles[cnd.value.candles.length - 1] : null);
+      const lastBar = cnd.value.candles.length > 0 ? cnd.value.candles[cnd.value.candles.length - 1] : null;
+      setLiveCandle(lastBar ? { seriesType: requestedSeries, bar: lastBar } : null);
       setChartMarkers(cnd.value.markers ?? []);
       setDailyLevels(cnd.value.dailyLevels ?? []);
     }
@@ -83,7 +94,7 @@ export default function App() {
     onExecutionLog: (entry) => setLogs((prev) => [entry, ...prev].slice(0, 200)),
     onCandleUpdate: (seriesType, bar) => {
       if (seriesType !== chartSeries) return;
-      setLiveCandle(bar);
+      setLiveCandle({ seriesType, bar });
     },
   });
 
@@ -91,11 +102,12 @@ export default function App() {
   useEffect(() => {
     if (wsConnected) return;
     const timer = window.setInterval(async () => {
-      const [s, cnd] = await Promise.allSettled([api.getSensex(), api.getCandles(chartSeries)]);
+      const requestedSeries = chartSeries;
+      const [s, cnd] = await Promise.allSettled([api.getSensex(), api.getCandles(requestedSeries)]);
       if (s.status === 'fulfilled') setSensex(s.value);
       if (cnd.status === 'fulfilled' && cnd.value.candles.length > 0) {
         setCandles(cnd.value.candles);
-        setLiveCandle(cnd.value.candles[cnd.value.candles.length - 1]);
+        setLiveCandle({ seriesType: requestedSeries, bar: cnd.value.candles[cnd.value.candles.length - 1] });
         setChartMarkers(cnd.value.markers ?? []);
         setDailyLevels(cnd.value.dailyLevels ?? []);
       }
@@ -132,11 +144,11 @@ export default function App() {
               <div className="space-y-5 lg:col-span-8">
                 <SensexChart
                   candles={candles}
-                  liveCandle={liveCandle}
+                  liveCandle={liveCandle && liveCandle.seriesType === chartSeries ? liveCandle.bar : null}
                   markers={chartMarkers}
                   dailyLevels={dailyLevels}
                   seriesType={chartSeries}
-                  onChangeSeries={setChartSeries}
+                  onChangeSeries={handleChangeSeries}
                   strategy={strategy}
                   sensex={sensex}
                 />
