@@ -52,6 +52,7 @@ export function SensexChart({ candles, liveCandle, markers = [], seriesType, onC
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null);
   const priceLinesRef = useRef<IPriceLine[]>([]);
+  const triggerRangeRef = useRef<{ min: number | null; max: number | null }>({ min: null, max: null });
   const loadedSignatureRef = useRef<string>('');
   const [hoverBar, setHoverBar] = useState<{ o: number; h: number; l: number; c: number } | null>(null);
 
@@ -111,6 +112,15 @@ export function SensexChart({ candles, liveCandle, markers = [], seriesType, onC
       borderVisible: false,
       wickUpColor: '#16a34a',
       wickDownColor: '#dc2626',
+      autoscaleInfoProvider: (original: () => { priceRange?: { minValue: number; maxValue: number } } | null) => {
+        const res = original();
+        if (!res || !res.priceRange) return res;
+        let { minValue, maxValue } = res.priceRange;
+        const { min, max } = triggerRangeRef.current;
+        if (min !== null && min < minValue) minValue = min;
+        if (max !== null && max > maxValue) maxValue = max;
+        return { ...res, priceRange: { minValue, maxValue } };
+      },
     });
 
     chart.subscribeCrosshairMove((param) => {
@@ -215,10 +225,13 @@ export function SensexChart({ candles, liveCandle, markers = [], seriesType, onC
     }
     priceLinesRef.current = [];
 
+    const levels: number[] = [];
     if (strategy?.dayOpenSynthetic) {
+      const p = Number(strategy.dayOpenSynthetic);
+      if (Number.isFinite(p) && p > 0) levels.push(p);
       priceLinesRef.current.push(
         s.createPriceLine({
-          price: Number(strategy.dayOpenSynthetic),
+          price: p,
           color: '#111827',
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
@@ -228,9 +241,11 @@ export function SensexChart({ candles, liveCandle, markers = [], seriesType, onC
       );
     }
     if (strategy?.ceTrigger) {
+      const p = Number(strategy.ceTrigger);
+      if (Number.isFinite(p) && p > 0) levels.push(p);
       priceLinesRef.current.push(
         s.createPriceLine({
-          price: Number(strategy.ceTrigger),
+          price: p,
           color: '#16a34a',
           lineWidth: 2,
           lineStyle: LineStyle.Solid,
@@ -240,9 +255,11 @@ export function SensexChart({ candles, liveCandle, markers = [], seriesType, onC
       );
     }
     if (strategy?.peTrigger) {
+      const p = Number(strategy.peTrigger);
+      if (Number.isFinite(p) && p > 0) levels.push(p);
       priceLinesRef.current.push(
         s.createPriceLine({
-          price: Number(strategy.peTrigger),
+          price: p,
           color: '#dc2626',
           lineWidth: 2,
           lineStyle: LineStyle.Solid,
@@ -251,7 +268,14 @@ export function SensexChart({ candles, liveCandle, markers = [], seriesType, onC
         })
       );
     }
-  }, [strategy?.dayOpenSynthetic, strategy?.ceTrigger, strategy?.peTrigger]);
+
+    triggerRangeRef.current =
+      levels.length > 0
+        ? { min: Math.min(...levels), max: Math.max(...levels) }
+        : { min: null, max: null };
+
+    chartRef.current?.priceScale('right').applyOptions({ autoScale: true });
+  }, [strategy?.dayOpenSynthetic, strategy?.ceTrigger, strategy?.peTrigger, seriesType, candles]);
 
   const latestBar = liveCandle ?? (candles.length > 0 ? candles[candles.length - 1] : null);
   const displayBar = hoverBar ?? (latestBar ? { o: latestBar.open, h: latestBar.high, l: latestBar.low, c: latestBar.close } : null);
