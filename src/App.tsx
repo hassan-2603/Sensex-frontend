@@ -126,7 +126,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-black">
+    <div className="min-h-screen bg-[#f4f7fb] text-[#0f172a]">
       <TopNav
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -135,7 +135,7 @@ export default function App() {
         wsConnected={wsConnected}
       />
 
-      <main className="mx-auto max-w-[1600px] px-4 py-5">
+      <main className="mx-auto max-w-[1600px] px-4 py-6">
         {activeTab === 'dashboard' && (
           <div className="space-y-5">
             <DashboardCards sensex={sensex} strategy={strategy} zebu={zebuStatus} />

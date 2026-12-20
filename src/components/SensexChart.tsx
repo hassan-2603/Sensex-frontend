@@ -84,8 +84,8 @@ export function SensexChart({
     const chart = createChart(containerRef.current, {
       layout: {
         background: { color: '#ffffff' },
-        textColor: '#111827',
-        fontFamily: 'Inter, system-ui, sans-serif',
+        textColor: '#0f172a',
+        fontFamily: '"Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif',
       },
       grid: {
         vertLines: { color: '#f1f5f9' },
@@ -93,8 +93,8 @@ export function SensexChart({
       },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: '#9ca3af', labelBackgroundColor: '#111827' },
-        horzLine: { color: '#9ca3af', labelBackgroundColor: '#111827' },
+        vertLine: { color: '#94a3b8', labelBackgroundColor: '#091d34' },
+        horzLine: { color: '#94a3b8', labelBackgroundColor: '#091d34' },
       },
       rightPriceScale: {
         borderColor: '#cbd5e1',
@@ -348,21 +348,22 @@ export function SensexChart({
   const barUp = displayBar ? displayBar.c >= displayBar.o : true;
 
   return (
-    <div className="rounded-xl border border-sky-200/80 bg-[#f0f9ff] p-4 text-black">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div className="surface-card p-5 text-[#0f172a]">
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold text-black">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500">Live 1m Price Feed</div>
+          <h2 className="mt-0.5 text-sm font-bold tracking-tight text-[#0f172a]">
             BSE SENSEX • 1m Candlestick — {seriesType === 'ACTUAL_SENSEX' ? 'Actual Index' : 'Synthetic Parity (CE − PE + Strike)'}
           </h2>
           {displayBar ? (
-            <div className="mt-1 flex flex-wrap items-center gap-3 font-mono text-xs">
-              <span>O <strong className={barUp ? 'text-emerald-700' : 'text-red-600'}>{displayBar.o.toFixed(2)}</strong></span>
-              <span>H <strong className={barUp ? 'text-emerald-700' : 'text-red-600'}>{displayBar.h.toFixed(2)}</strong></span>
-              <span>L <strong className={barUp ? 'text-emerald-700' : 'text-red-600'}>{displayBar.l.toFixed(2)}</strong></span>
-              <span>C <strong className={barUp ? 'text-emerald-700' : 'text-red-600'}>{displayBar.c.toFixed(2)}</strong></span>
+            <div className="mt-1.5 flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
+              <span>O <strong className={barUp ? 'text-emerald-600' : 'text-red-600'}>{displayBar.o.toFixed(2)}</strong></span>
+              <span>H <strong className={barUp ? 'text-emerald-600' : 'text-red-600'}>{displayBar.h.toFixed(2)}</strong></span>
+              <span>L <strong className={barUp ? 'text-emerald-600' : 'text-red-600'}>{displayBar.l.toFixed(2)}</strong></span>
+              <span>C <strong className={barUp ? 'text-emerald-600' : 'text-red-600'}>{displayBar.c.toFixed(2)}</strong></span>
             </div>
           ) : (
-            <p className="text-xs text-neutral-700">
+            <p className="mt-1 text-xs text-slate-500">
               {seriesType === 'ACTUAL_SENSEX'
                 ? 'Loading BSE SENSEX 1-minute candlesticks...'
                 : sensex?.syntheticReason ?? 'Awaiting synchronized live BFO CE/PE option quotes'}
@@ -375,25 +376,25 @@ export function SensexChart({
             type="button"
             onClick={() => chartRef.current?.timeScale().fitContent()}
             title="Fit chart"
-            className="flex items-center gap-1 rounded-md border border-neutral-300 bg-white px-2.5 py-1 text-xs font-medium text-black hover:bg-neutral-100"
+            className="flex items-center gap-1 rounded-xl border border-slate-200 bg-[#f8fafc] px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
           >
             <Maximize2 className="h-3.5 w-3.5" />
             Fit
           </button>
 
-          <div className="flex items-center gap-1 rounded-lg border border-neutral-300 bg-white p-1 text-xs">
+          <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100/80 p-1 text-xs">
             <button
               onClick={() => onChangeSeries('ACTUAL_SENSEX')}
-              className={`rounded-md px-3 py-1 font-medium transition ${
-                seriesType === 'ACTUAL_SENSEX' ? 'bg-black text-white' : 'text-black hover:bg-neutral-100'
+              className={`rounded-lg px-3 py-1 font-semibold transition ${
+                seriesType === 'ACTUAL_SENSEX' ? 'bg-[#090d16] text-white shadow-sm' : 'text-slate-600 hover:text-[#0f172a]'
               }`}
             >
               Actual SENSEX
             </button>
             <button
               onClick={() => onChangeSeries('SYNTHETIC_SENSEX')}
-              className={`rounded-md px-3 py-1 font-medium transition ${
-                seriesType === 'SYNTHETIC_SENSEX' ? 'bg-black text-white' : 'text-black hover:bg-neutral-100'
+              className={`rounded-lg px-3 py-1 font-semibold transition ${
+                seriesType === 'SYNTHETIC_SENSEX' ? 'bg-[#090d16] text-white shadow-sm' : 'text-slate-600 hover:text-[#0f172a]'
               }`}
             >
               Synthetic Parity
@@ -402,12 +403,12 @@ export function SensexChart({
         </div>
       </div>
 
-      <div className="relative overflow-hidden rounded-lg border border-sky-200 bg-white">
+      <div className="relative overflow-hidden rounded-xl border border-slate-200 bg-white">
         <div ref={containerRef} className="w-full" />
         {candles.length === 0 && (
-          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-white/90 text-center">
-            <div className="text-sm font-semibold text-black">Awaiting SENSEX candlesticks</div>
-            <div className="mt-1 max-w-md text-xs text-neutral-700">
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-white/95 text-center">
+            <div className="text-sm font-bold text-[#0f172a]">Awaiting SENSEX candlesticks</div>
+            <div className="mt-1 max-w-md text-xs text-slate-500">
               {seriesType === 'SYNTHETIC_SENSEX'
                 ? 'Connect Zebu MYNT during market hours to stream live BFO CE/PE option parity candles.'
                 : 'Loading latest BSE SENSEX 1-minute session candles...'}
@@ -417,12 +418,12 @@ export function SensexChart({
       </div>
 
       {sensex && (
-        <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-neutral-800 sm:grid-cols-5">
-          <div>Open: <span className="font-mono font-semibold text-black">{sensex.open ?? '—'}</span></div>
-          <div>High: <span className="font-mono font-semibold text-emerald-700">{sensex.high ?? '—'}</span></div>
+        <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-200/80 bg-[#f8fafc] px-3.5 py-2.5 text-xs text-slate-600 sm:grid-cols-5">
+          <div>Open: <span className="font-mono font-semibold text-[#0f172a]">{sensex.open ?? '—'}</span></div>
+          <div>High: <span className="font-mono font-semibold text-emerald-600">{sensex.high ?? '—'}</span></div>
           <div>Low: <span className="font-mono font-semibold text-red-600">{sensex.low ?? '—'}</span></div>
-          <div>Prev Close: <span className="font-mono font-semibold text-black">{sensex.prevClose ?? '—'}</span></div>
-          <div>Synthetic LTP: <span className="font-mono font-semibold text-black">{sensex.syntheticSensex ?? '—'}</span></div>
+          <div>Prev Close: <span className="font-mono font-semibold text-[#0f172a]">{sensex.prevClose ?? '—'}</span></div>
+          <div>Synthetic LTP: <span className="font-mono font-semibold text-[#0f172a]">{sensex.syntheticSensex ?? '—'}</span></div>
         </div>
       )}
     </div>

@@ -6,19 +6,43 @@ interface DashboardCardsProps {
   zebu: ZebuStatus | null;
 }
 
-function Card({ label, value, sub, tone = 'default' }: { label: string; value: string; sub?: string; tone?: 'default' | 'green' | 'red' }) {
+function Card({
+  label,
+  value,
+  sub,
+  tone = 'default',
+  featured = false,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  tone?: 'default' | 'green' | 'red';
+  featured?: boolean;
+}) {
+  if (featured) {
+    const featTone =
+      tone === 'green' ? 'text-[#5eead4]' : tone === 'red' ? 'text-rose-300' : 'text-white';
+    return (
+      <div className="hero-navy-teal rounded-2xl border border-teal-900/40 p-3.5 text-white shadow-[0_6px_20px_-6px_rgba(9,29,52,0.4)]">
+        <div className="relative text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-300/80">{label}</div>
+        <div className={`relative mt-1.5 truncate text-lg font-extrabold tracking-tight tabular-nums ${featTone}`}>{value}</div>
+        {sub && <div className="relative mt-1 truncate text-[11px] font-medium text-slate-300">{sub}</div>}
+      </div>
+    );
+  }
+
   const toneClass =
     tone === 'green'
-      ? 'text-emerald-700'
+      ? 'text-emerald-600'
       : tone === 'red'
         ? 'text-red-600'
-        : 'text-black';
+        : 'text-[#0f172a]';
 
   return (
-    <div className="rounded-xl border border-sky-200/80 bg-[#f0f9ff] p-3.5 shadow-sm">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-700">{label}</div>
-      <div className={`mt-1.5 truncate text-lg font-bold tabular-nums ${toneClass}`}>{value}</div>
-      {sub && <div className="mt-1 truncate text-[11px] text-neutral-700">{sub}</div>}
+    <div className="surface-card p-3.5 transition hover:border-slate-300">
+      <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500">{label}</div>
+      <div className={`mt-1.5 truncate text-lg font-extrabold tracking-tight tabular-nums ${toneClass}`}>{value}</div>
+      {sub && <div className="mt-1 truncate text-[11px] font-medium text-slate-500">{sub}</div>}
     </div>
   );
 }
@@ -44,6 +68,7 @@ export function DashboardCards({ sensex, strategy, zebu }: DashboardCardsProps) 
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
       <Card
         label="Live SENSEX"
+        featured
         value={sensex?.ltp ? Number(sensex.ltp).toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '—'}
         sub={
           sensex?.change && sensex?.changePct
@@ -139,8 +164,9 @@ export function DashboardCards({ sensex, strategy, zebu }: DashboardCardsProps) 
       />
       <Card
         label="Realized Daily P&L"
+        featured
         value={`₹${strategy?.realizedDailyPnl ?? '0.00'}`}
-        sub="Net after est. charges"
+        sub="Net after broker charges"
         tone={realizedNum > 0 ? 'green' : realizedNum < 0 ? 'red' : 'default'}
       />
     </div>

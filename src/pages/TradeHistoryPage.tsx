@@ -7,41 +7,42 @@ interface TradeHistoryPageProps {
 
 export function TradeHistoryPage({ trades, onRefresh }: TradeHistoryPageProps) {
   return (
-    <div className="rounded-xl border border-sky-200/80 bg-[#f0f9ff] p-5 text-black">
+    <div className="surface-card p-6 text-[#0f172a]">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h2 className="text-base font-bold text-black">Trade History</h2>
-          <p className="text-xs text-neutral-700">Completed SENSEX option trades with actual entry/exit premiums, breakeven status, and net P&L.</p>
+          <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500">Closed Positions</div>
+          <h2 className="mt-0.5 text-base font-bold tracking-tight text-[#0f172a]">Trade History</h2>
+          <p className="text-xs text-slate-500">Completed SENSEX option trades with actual entry/exit premiums, breakeven status, and net P&amp;L.</p>
         </div>
         <button
           onClick={onRefresh}
-          className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-black hover:bg-neutral-100"
+          className="rounded-xl border border-slate-200 bg-[#f8fafc] px-3.5 py-1.5 text-xs font-semibold text-[#0f172a] hover:bg-slate-100"
         >
           Refresh
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-sky-200 bg-white">
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-sky-200 bg-[#f0f9ff] text-[11px] uppercase text-neutral-700">
+          <thead className="border-b border-slate-200 bg-[#f8fafc] text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500">
             <tr>
-              <th className="px-3 py-2.5">Date</th>
-              <th className="px-3 py-2.5">Mode</th>
-              <th className="px-3 py-2.5">Contract</th>
-              <th className="px-3 py-2.5">Qty</th>
-              <th className="px-3 py-2.5">Entry</th>
-              <th className="px-3 py-2.5">Exit</th>
-              <th className="px-3 py-2.5">Breakeven</th>
-              <th className="px-3 py-2.5">Exit Reason</th>
-              <th className="px-3 py-2.5">Gross P&L</th>
-              <th className="px-3 py-2.5">Charges</th>
-              <th className="px-3 py-2.5">Net P&L</th>
+              <th className="px-3.5 py-3">Date</th>
+              <th className="px-3.5 py-3">Mode</th>
+              <th className="px-3.5 py-3">Contract</th>
+              <th className="px-3.5 py-3">Qty</th>
+              <th className="px-3.5 py-3">Entry</th>
+              <th className="px-3.5 py-3">Exit</th>
+              <th className="px-3.5 py-3">Breakeven</th>
+              <th className="px-3.5 py-3">Exit Reason</th>
+              <th className="px-3.5 py-3">Gross P&amp;L</th>
+              <th className="px-3.5 py-3">Charges</th>
+              <th className="px-3.5 py-3">Net P&amp;L</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-sky-100 font-mono text-black">
+          <tbody className="divide-y divide-slate-100 font-mono text-[#0f172a]">
             {trades.length === 0 ? (
               <tr>
-                <td colSpan={11} className="py-8 text-center font-sans text-neutral-600">
+                <td colSpan={11} className="py-8 text-center font-sans text-slate-500">
                   No closed trades recorded yet.
                 </td>
               </tr>
@@ -49,22 +50,22 @@ export function TradeHistoryPage({ trades, onRefresh }: TradeHistoryPageProps) {
               trades.map((t) => {
                 const net = Number(t.netPnl ?? 0);
                 return (
-                  <tr key={t.id} className="hover:bg-[#f0f9ff]/60">
-                    <td className="px-3 py-2.5 text-black">{t.tradingDate}</td>
-                    <td className="px-3 py-2.5">
-                      <span className="rounded border border-neutral-300 bg-[#f0f9ff] px-1.5 py-0.5 text-[10px] font-semibold text-black">
+                  <tr key={t.id} className="hover:bg-[#f8fafc]">
+                    <td className="px-3.5 py-2.5 text-[#0f172a]">{t.tradingDate}</td>
+                    <td className="px-3.5 py-2.5">
+                      <span className="rounded-md border border-slate-200 bg-[#f8fafc] px-2 py-0.5 text-[10px] font-semibold text-[#0f172a]">
                         LIVE
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 font-semibold text-black">{t.tradingSymbol}</td>
-                    <td className="px-3 py-2.5 text-black">{t.totalEntryQuantity}</td>
-                    <td className="px-3 py-2.5 text-black">₹{Number(t.averageEntryPrice).toFixed(2)}</td>
-                    <td className="px-3 py-2.5 text-black">{t.averageExitPrice ? `₹${Number(t.averageExitPrice).toFixed(2)}` : '—'}</td>
-                    <td className="px-3 py-2.5">{t.breakevenActivated ? 'YES' : 'NO'}</td>
-                    <td className="px-3 py-2.5 text-black">{t.exitReason ?? '—'}</td>
-                    <td className="px-3 py-2.5 text-black">₹{Number(t.grossPnl ?? 0).toFixed(2)}</td>
-                    <td className="px-3 py-2.5 text-black">₹{Number(t.estimatedCharges ?? 0).toFixed(2)}</td>
-                    <td className={`px-3 py-2.5 font-bold ${net >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                    <td className="px-3.5 py-2.5 font-semibold text-[#0f172a]">{t.tradingSymbol}</td>
+                    <td className="px-3.5 py-2.5 text-[#0f172a]">{t.totalEntryQuantity}</td>
+                    <td className="px-3.5 py-2.5 text-[#0f172a]">₹{Number(t.averageEntryPrice).toFixed(2)}</td>
+                    <td className="px-3.5 py-2.5 text-[#0f172a]">{t.averageExitPrice ? `₹${Number(t.averageExitPrice).toFixed(2)}` : '—'}</td>
+                    <td className="px-3.5 py-2.5">{t.breakevenActivated ? 'YES' : 'NO'}</td>
+                    <td className="px-3.5 py-2.5 text-[#0f172a]">{t.exitReason ?? '—'}</td>
+                    <td className="px-3.5 py-2.5 text-[#0f172a]">₹{Number(t.grossPnl ?? 0).toFixed(2)}</td>
+                    <td className="px-3.5 py-2.5 text-[#0f172a]">₹{Number(t.estimatedCharges ?? 0).toFixed(2)}</td>
+                    <td className={`px-3.5 py-2.5 font-bold ${net >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
                       ₹{net.toFixed(2)}
                     </td>
                   </tr>
