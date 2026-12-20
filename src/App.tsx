@@ -90,7 +90,14 @@ export default function App() {
   const { wsConnected } = useTradingSocket({
     onSensexTick: (snap) => setSensex(snap),
     onStrategyState: (st) => setStrategy(st),
-    onZebuStatus: (z) => setZebuStatus(z),
+    onZebuStatus: (z) => {
+      setZebuStatus((prev) => {
+        if (z.connectionStatus === 'CONNECTED' && prev?.connectionStatus !== 'CONNECTED') {
+          void loadAll();
+        }
+        return z;
+      });
+    },
     onExecutionLog: (entry) => setLogs((prev) => [entry, ...prev].slice(0, 200)),
     onCandleUpdate: (seriesType, bar) => {
       if (seriesType !== chartSeries) return;
