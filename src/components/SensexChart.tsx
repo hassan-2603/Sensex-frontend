@@ -122,7 +122,7 @@ export function SensexChart({
         mouseWheel: true,
         pinch: true,
       },
-      height: 460,
+      height: 480,
     });
 
     const candleSeries = chart.addCandlestickSeries({
@@ -348,15 +348,15 @@ export function SensexChart({
   const barUp = displayBar ? displayBar.c >= displayBar.o : true;
 
   return (
-    <div className="surface-card p-5 text-[#0f172a]">
-      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+    <div className="surface-card p-6 text-[#0f172a]">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500">Live 1m Price Feed</div>
-          <h2 className="mt-0.5 text-sm font-bold tracking-tight text-[#0f172a]">
+          <h2 className="mt-0.5 text-base font-bold tracking-tight text-[#0f172a]">
             BSE SENSEX • 1m Candlestick — {seriesType === 'ACTUAL_SENSEX' ? 'Actual Index' : 'Synthetic Parity (CE − PE + Strike)'}
           </h2>
           {displayBar ? (
-            <div className="mt-1.5 flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
+            <div className="mt-2 flex flex-wrap items-center gap-4 font-mono text-xs tabular-nums">
               <span>O <strong className={barUp ? 'text-emerald-600' : 'text-red-600'}>{displayBar.o.toFixed(2)}</strong></span>
               <span>H <strong className={barUp ? 'text-emerald-600' : 'text-red-600'}>{displayBar.h.toFixed(2)}</strong></span>
               <span>L <strong className={barUp ? 'text-emerald-600' : 'text-red-600'}>{displayBar.l.toFixed(2)}</strong></span>
@@ -418,12 +418,27 @@ export function SensexChart({
       </div>
 
       {sensex && (
-        <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-200/80 bg-[#f8fafc] px-3.5 py-2.5 text-xs text-slate-600 sm:grid-cols-5">
-          <div>Open: <span className="font-mono font-semibold text-[#0f172a]">{sensex.open ?? '—'}</span></div>
-          <div>High: <span className="font-mono font-semibold text-emerald-600">{sensex.high ?? '—'}</span></div>
-          <div>Low: <span className="font-mono font-semibold text-red-600">{sensex.low ?? '—'}</span></div>
-          <div>Prev Close: <span className="font-mono font-semibold text-[#0f172a]">{sensex.prevClose ?? '—'}</span></div>
-          <div>Synthetic LTP: <span className="font-mono font-semibold text-[#0f172a]">{sensex.syntheticSensex ?? '—'}</span></div>
+        <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-200/80 bg-[#f8fafc] px-4 py-3 text-xs text-slate-500 sm:grid-cols-5">
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.05em]">Open</div>
+            <div className="mt-0.5 font-mono text-sm font-bold text-[#0f172a]">{sensex.open ?? '—'}</div>
+          </div>
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.05em]">High</div>
+            <div className="mt-0.5 font-mono text-sm font-bold text-emerald-600">{sensex.high ?? '—'}</div>
+          </div>
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.05em]">Low</div>
+            <div className="mt-0.5 font-mono text-sm font-bold text-red-600">{sensex.low ?? '—'}</div>
+          </div>
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.05em]">Prev Close</div>
+            <div className="mt-0.5 font-mono text-sm font-bold text-[#0f172a]">{sensex.prevClose ?? '—'}</div>
+          </div>
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.05em]">Synthetic LTP</div>
+            <div className="mt-0.5 font-mono text-sm font-bold text-[#0f172a]">{sensex.syntheticSensex ?? '—'}</div>
+          </div>
         </div>
       )}
     </div>

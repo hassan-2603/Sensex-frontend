@@ -21,11 +21,11 @@ export function StrategyStatusPanel({
   busy,
 }: StrategyStatusPanelProps) {
   return (
-    <div className="surface-card p-5 text-[#0f172a]">
+    <div className="surface-card p-6 text-[#0f172a]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500">Execution Guard</div>
-          <h3 className="mt-0.5 text-sm font-bold tracking-tight text-[#0f172a]">Strategy Control &amp; Safety</h3>
+          <h3 className="mt-0.5 text-base font-bold tracking-tight text-[#0f172a]">Strategy Control &amp; Safety</h3>
         </div>
         <span className="rounded-lg border border-slate-200 bg-[#f8fafc] px-2.5 py-1 font-mono text-[11px] font-semibold text-[#0f172a]">
           {strategy?.status ?? 'LOADING'}
@@ -62,11 +62,11 @@ export function StrategyStatusPanel({
         </div>
       )}
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
+      <div className="mt-5 grid grid-cols-2 gap-3 text-xs">
         <button
           disabled={busy}
           onClick={onStart}
-          className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2.5 font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+          className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-3 font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
         >
           <PlayCircle className="h-4 w-4" />
           Enable Entries
@@ -75,7 +75,7 @@ export function StrategyStatusPanel({
         <button
           disabled={busy}
           onClick={onStopEntries}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#f8fafc] px-3 py-2.5 font-semibold text-[#0f172a] hover:bg-slate-100 disabled:opacity-50"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#f8fafc] px-3.5 py-3 font-semibold text-[#0f172a] hover:bg-slate-100 disabled:opacity-50"
         >
           <PauseCircle className="h-4 w-4 text-slate-600" />
           Disable New Entries
@@ -84,7 +84,7 @@ export function StrategyStatusPanel({
         <button
           disabled={busy}
           onClick={onReconcile}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#f8fafc] px-3 py-2.5 font-semibold text-[#0f172a] hover:bg-slate-100 disabled:opacity-50"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#f8fafc] px-3.5 py-3 font-semibold text-[#0f172a] hover:bg-slate-100 disabled:opacity-50"
         >
           <RefreshCw className="h-3.5 w-3.5 text-slate-600" />
           Reconcile Broker
@@ -93,14 +93,14 @@ export function StrategyStatusPanel({
         <button
           disabled={busy}
           onClick={onEmergencyStop}
-          className="flex items-center justify-center gap-1.5 rounded-xl bg-red-600 px-3 py-2.5 font-bold text-white shadow-sm hover:bg-red-700 disabled:opacity-50"
+          className="flex items-center justify-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-3 font-bold text-white shadow-sm hover:bg-red-700 disabled:opacity-50"
         >
           <OctagonAlert className="h-4 w-4" />
           EMERGENCY STOP
         </button>
       </div>
 
-      <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+      <p className="mt-4 text-[11px] leading-relaxed text-slate-500">
         Emergency STOP halts all new entries immediately without cancelling protective SL monitoring on an open position. Use Close Position to exit an open contract.
       </p>
     </div>

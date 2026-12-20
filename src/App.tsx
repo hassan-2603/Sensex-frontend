@@ -135,13 +135,13 @@ export default function App() {
         wsConnected={wsConnected}
       />
 
-      <main className="mx-auto max-w-[1600px] px-4 py-6">
+      <main className="mx-auto max-w-[1600px] px-5 py-7 sm:px-8">
         {activeTab === 'dashboard' && (
-          <div className="space-y-5">
+          <div className="space-y-7">
             <DashboardCards sensex={sensex} strategy={strategy} zebu={zebuStatus} />
 
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-              <div className="space-y-5 lg:col-span-8">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <div className="space-y-6 lg:col-span-8">
                 <SensexChart
                   candles={candles}
                   liveCandle={liveCandle && liveCandle.seriesType === chartSeries ? liveCandle.bar : null}
@@ -155,7 +155,7 @@ export default function App() {
                 <ExecutionLogPanel logs={logs} />
               </div>
 
-              <div className="space-y-5 lg:col-span-4">
+              <div className="space-y-6 lg:col-span-4">
                 <StrategyStatusPanel
                   strategy={strategy}
                   busy={busy}

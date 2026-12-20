@@ -36,8 +36,8 @@ export function TopNav({ activeTab, onSelectTab, zebuStatus, strategy, wsConnect
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-[#f4f7fb]/90 backdrop-blur-md">
-      <div className="mx-auto max-w-[1600px] px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white px-4 py-2.5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)]">
+      <div className="mx-auto max-w-[1600px] px-5 py-3.5 sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/90 bg-white px-5 py-3 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)]">
           <div className="flex flex-wrap items-center gap-5">
             <div className="flex items-center gap-2.5">
               <div className="pill-navy-teal flex h-9 w-9 items-center justify-center rounded-xl text-[#5eead4] shadow-sm">
