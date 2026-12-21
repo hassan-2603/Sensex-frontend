@@ -12,7 +12,7 @@ export function TradeHistoryPage({ trades, onRefresh }: TradeHistoryPageProps) {
         <div>
           <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-500">Closed Positions</div>
           <h2 className="mt-0.5 text-base font-bold tracking-tight text-[#0f172a]">Trade History</h2>
-          <p className="text-xs text-slate-500">Completed SENSEX option trades with actual entry/exit premiums, breakeven status, and net P&amp;L.</p>
+          <p className="text-xs text-slate-500">Completed SENSEX option trades with actual entry/exit premiums, breakeven status, and realized P&amp;L.</p>
         </div>
         <button
           onClick={onRefresh}
@@ -34,21 +34,19 @@ export function TradeHistoryPage({ trades, onRefresh }: TradeHistoryPageProps) {
               <th className="px-3.5 py-3">Exit</th>
               <th className="px-3.5 py-3">Breakeven</th>
               <th className="px-3.5 py-3">Exit Reason</th>
-              <th className="px-3.5 py-3">Gross P&amp;L</th>
-              <th className="px-3.5 py-3">Charges</th>
-              <th className="px-3.5 py-3">Net P&amp;L</th>
+              <th className="px-3.5 py-3">Realized P&amp;L</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 font-mono text-[#0f172a]">
             {trades.length === 0 ? (
               <tr>
-                <td colSpan={11} className="py-8 text-center font-sans text-slate-500">
+                <td colSpan={9} className="py-8 text-center font-sans text-slate-500">
                   No closed trades recorded yet.
                 </td>
               </tr>
             ) : (
               trades.map((t) => {
-                const net = Number(t.netPnl ?? 0);
+                const pnl = Number(t.grossPnl ?? t.netPnl ?? 0);
                 return (
                   <tr key={t.id} className="hover:bg-[#f8fafc]">
                     <td className="px-3.5 py-2.5 text-[#0f172a]">{t.tradingDate}</td>
@@ -63,10 +61,8 @@ export function TradeHistoryPage({ trades, onRefresh }: TradeHistoryPageProps) {
                     <td className="px-3.5 py-2.5 text-[#0f172a]">{t.averageExitPrice ? `₹${Number(t.averageExitPrice).toFixed(2)}` : '—'}</td>
                     <td className="px-3.5 py-2.5">{t.breakevenActivated ? 'YES' : 'NO'}</td>
                     <td className="px-3.5 py-2.5 text-[#0f172a]">{t.exitReason ?? '—'}</td>
-                    <td className="px-3.5 py-2.5 text-[#0f172a]">₹{Number(t.grossPnl ?? 0).toFixed(2)}</td>
-                    <td className="px-3.5 py-2.5 text-[#0f172a]">₹{Number(t.estimatedCharges ?? 0).toFixed(2)}</td>
-                    <td className={`px-3.5 py-2.5 font-bold ${net >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                      ₹{net.toFixed(2)}
+                    <td className={`px-3.5 py-2.5 font-bold ${pnl >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                      ₹{pnl.toFixed(2)}
                     </td>
                   </tr>
                 );

@@ -16,7 +16,7 @@ export function StrategyPage() {
           <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-medium text-slate-200">
             <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1">● Option buying only</span>
             <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1">● One trade a day</span>
-            <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1">● Live Zebu charges</span>
+            <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1">● Excludes brokerage &amp; taxes</span>
             <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1">SENSEX weekly only</span>
           </div>
         </div>

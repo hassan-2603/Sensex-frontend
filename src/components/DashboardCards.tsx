@@ -206,7 +206,7 @@ export function DashboardCards({ sensex, strategy, zebu }: DashboardCardsProps) 
           value={`₹${Number(strategy?.realizedDailyPnl ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           badge={zebu?.availableMargin ? `Margin ₹${Number(zebu.availableMargin).toLocaleString('en-IN')}` : 'Zebu Margin —'}
           badgeTone={zebu?.connectionStatus === 'CONNECTED' ? 'teal' : 'red'}
-          sub={`Net after broker charges • ${zebu?.connectionStatus === 'CONNECTED' ? 'Zebu Connected' : 'Verify Zebu Account'}`}
+          sub={`Realized session P&L • ${zebu?.connectionStatus === 'CONNECTED' ? 'Zebu Connected' : 'Verify Zebu Account'}`}
           tone={realizedNum > 0 ? 'green' : realizedNum < 0 ? 'red' : 'default'}
         />
       </div>

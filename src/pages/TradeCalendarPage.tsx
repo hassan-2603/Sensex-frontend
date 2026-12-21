@@ -127,8 +127,8 @@ export function TradeCalendarPage() {
             {Math.abs(combinedPnlNum).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-slate-300">
-            <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5">● Realized Zebu MYNT net P&amp;L</span>
-            <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5">● Actual charges included</span>
+            <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5">● Realized Zebu MYNT P&amp;L</span>
+            <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5">● Excludes brokerage &amp; charges</span>
           </div>
         </div>
 
@@ -264,9 +264,9 @@ export function TradeCalendarPage() {
                 <div><div className="text-slate-500">Lots Traded</div><div className="font-mono font-bold text-[#0f172a]">{dayDetail.summary.totalLotsTraded}</div></div>
                 <div><div className="text-slate-500">Allocated / Used</div><div className="font-mono text-[#0f172a]">₹{dayDetail.summary.capitalAllocated ?? '—'} / ₹{dayDetail.summary.actualCapitalUsed ?? '—'}</div></div>
                 <div>
-                  <div className="text-slate-500">Net P&amp;L</div>
-                  <div className={`font-mono font-bold ${Number(dayDetail.summary.netPnl) >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                    ₹{dayDetail.summary.netPnl}
+                  <div className="text-slate-500">Realized P&amp;L</div>
+                  <div className={`font-mono font-bold ${Number(dayDetail.summary.grossPnl) >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                    ₹{dayDetail.summary.grossPnl}
                   </div>
                 </div>
               </div>
@@ -315,15 +315,9 @@ export function TradeCalendarPage() {
 
               <div className="rounded-xl border border-slate-200 bg-[#f8fafc] p-3.5">
                 <div className="mb-2 font-bold text-[#0f172a]">Financial Results</div>
-                <div className="grid grid-cols-2 gap-2 font-mono text-[11px] text-[#0f172a] sm:grid-cols-3">
-                  <div>Gross P&amp;L: ₹{dayDetail.financialResults.grossPnl}</div>
-                  <div>Brokerage: ₹{dayDetail.financialResults.brokerage}</div>
-                  <div>Exch Charges: ₹{dayDetail.financialResults.exchangeCharges}</div>
-                  <div>Taxes (STT+GST): ₹{dayDetail.financialResults.taxes}</div>
-                  <div>Other (SEBI+Stamp): ₹{dayDetail.financialResults.otherCharges}</div>
-                  <div>Total Charges: ₹{dayDetail.financialResults.totalCharges}</div>
-                  <div className={`font-bold ${Number(dayDetail.financialResults.netRealizedPnl) >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
-                    Net P&amp;L: ₹{dayDetail.financialResults.netRealizedPnl}
+                <div className="grid grid-cols-1 gap-2 font-mono text-[11px] text-[#0f172a] sm:grid-cols-3">
+                  <div className={`font-bold ${Number(dayDetail.financialResults.grossPnl) >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                    Realized P&amp;L: ₹{dayDetail.financialResults.grossPnl}
                   </div>
                   <div>ROC (Allocated): {dayDetail.financialResults.returnOnAllocatedPct ? `${dayDetail.financialResults.returnOnAllocatedPct}%` : '—'}</div>
                   <div>ROC (Starting): {dayDetail.financialResults.returnOnStartingPct ? `${dayDetail.financialResults.returnOnStartingPct}%` : '—'}</div>
