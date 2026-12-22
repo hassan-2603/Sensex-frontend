@@ -38,9 +38,11 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  // Zebu Account
-  getZebuStatus: () => request<ZebuStatus>('/api/zebu/status'),
+  // Zebu Account (4 Parallel Accounts)
+  getZebuStatus: (slot?: number) =>
+    request<ZebuStatus>(slot ? `/api/zebu/status?slot=${slot}` : '/api/zebu/status'),
   connectZebu: (payload: {
+    accountSlot?: number;
     clientId: string;
     password: string;
     apiKey: string;
@@ -51,13 +53,27 @@ export const api = {
     imei?: string;
   }) => request<ZebuStatus>('/api/zebu/connect', { method: 'POST', body: JSON.stringify(payload) }),
   connectZebuOAuth: (payload: {
+    accountSlot?: number;
     clientId: string;
     oauthClientId: string;
     apiSecret: string;
     authCode: string;
   }) => request<ZebuStatus>('/api/zebu/oauth/connect', { method: 'POST', body: JSON.stringify(payload) }),
-  disconnectZebu: () => request<ZebuStatus>('/api/zebu/disconnect', { method: 'POST' }),
-  refreshMargin: () => request<{ availableMargin: string | null; status: ZebuStatus }>('/api/zebu/refresh-margin', { method: 'POST' }),
+  disconnectZebu: (accountSlot?: number) =>
+    request<ZebuStatus>('/api/zebu/disconnect', {
+      method: 'POST',
+      body: JSON.stringify(accountSlot ? { accountSlot } : {}),
+    }),
+  refreshMargin: (accountSlot?: number) =>
+    request<{ availableMargin: string | null; status: ZebuStatus }>('/api/zebu/refresh-margin', {
+      method: 'POST',
+      body: JSON.stringify(accountSlot ? { accountSlot } : {}),
+    }),
+  toggleZebuAccount: (accountSlot: number, executionEnabled: boolean) =>
+    request<ZebuStatus>('/api/zebu/toggle', {
+      method: 'POST',
+      body: JSON.stringify({ accountSlot, executionEnabled }),
+    }),
 
   // Market Data
   getSensex: () => request<LiveSensexSnapshot>('/api/market/sensex'),

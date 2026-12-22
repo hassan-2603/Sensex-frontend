@@ -21,6 +21,8 @@ const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: typeof LayoutDashboard
 
 export function TopNav({ activeTab, onSelectTab, zebuStatus, strategy, wsConnected }: TopNavProps) {
   const connStatus = zebuStatus?.connectionStatus ?? 'DISCONNECTED';
+  const connectedCount = zebuStatus?.connectedCount ?? (connStatus === 'CONNECTED' ? 1 : 0);
+  const totalSlots = zebuStatus?.accounts?.length ?? 4;
   const rawMode = strategy?.tradingMode ?? 'LIVE_AUTO';
   const mode = rawMode === 'PAPER' ? 'LIVE_AUTO' : rawMode;
 
@@ -30,7 +32,7 @@ export function TopNav({ activeTab, onSelectTab, zebuStatus, strategy, wsConnect
       : 'bg-slate-50 text-[#0f172a] border-slate-200';
 
   const zebuColor =
-    connStatus === 'CONNECTED'
+    connectedCount > 0 || connStatus === 'CONNECTED'
       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
       : 'bg-red-50 text-red-700 border-red-200';
 
@@ -76,7 +78,7 @@ export function TopNav({ activeTab, onSelectTab, zebuStatus, strategy, wsConnect
               MODE: {mode.replace('_', ' ')}
             </span>
             <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${zebuColor}`}>
-              Zebu: {connStatus.replace('_', ' ')}
+              {zebuStatus?.accounts ? `Zebu: ${connectedCount}/${totalSlots} LIVE` : `Zebu: ${connStatus.replace('_', ' ')}`}
             </span>
             <span
               className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${

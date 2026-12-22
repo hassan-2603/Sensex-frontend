@@ -52,14 +52,20 @@ export function LivePositionPanel({ strategy, onClosePosition, busy }: LivePosit
         <div className="mt-4 space-y-5 text-xs">
           {positions.map((pos, idx) => (
             <div key={pos.id} className="space-y-3">
-              {positions.length > 1 && (
-                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600">
-                  <span>Leg {idx + 1} — {pos.tradingSymbol}</span>
-                  <span className={pos.breakevenActivated ? 'text-emerald-600' : 'text-slate-600'}>
-                    {pos.breakevenActivated ? 'BREAKEVEN LOCKED' : 'INITIAL SL ACTIVE'}
+              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600">
+                <span className="flex items-center gap-1.5">
+                  <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
+                    Acc {pos.accountSlot ?? 1}
                   </span>
-                </div>
-              )}
+                  <span>
+                    {positions.length > 1 ? `Leg ${idx + 1} — ` : ''}
+                    {pos.tradingSymbol}
+                  </span>
+                </span>
+                <span className={pos.breakevenActivated ? 'text-emerald-600' : 'text-slate-600'}>
+                  {pos.breakevenActivated ? 'BREAKEVEN LOCKED' : 'INITIAL SL ACTIVE'}
+                </span>
+              </div>
               <div className="grid grid-cols-2 gap-3.5 rounded-xl border border-slate-200/80 bg-[#f8fafc] p-4">
                 <div>
                   <div className="text-[11px] text-slate-500">Contract</div>

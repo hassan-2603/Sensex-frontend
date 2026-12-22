@@ -20,6 +20,9 @@ export type StrategyStatus =
   | 'EMERGENCY_STOP';
 
 export interface ZebuStatus {
+  accountSlot?: number;
+  accountLabel?: string;
+  executionEnabled?: boolean;
   connectionStatus: 'CONNECTED' | 'DISCONNECTED' | 'AUTHENTICATION_REQUIRED';
   hasStoredCredentials: boolean;
   clientIdMasked: string | null;
@@ -33,6 +36,10 @@ export interface ZebuStatus {
   lastVerifiedAt: string | null;
   bfoEnabled: boolean;
   bseEnabled: boolean;
+  connectedCount?: number;
+  enabledCount?: number;
+  totalAvailableMargin?: string | null;
+  accounts?: ZebuStatus[];
 }
 
 export interface LiveSensexSnapshot {
@@ -112,6 +119,8 @@ export interface StrategySnapshot {
   } | null;
   activePosition: {
     id: string;
+    accountSlot?: number;
+    accountClientId?: string | null;
     tradingSymbol: string;
     exchange: string;
     token: string;
@@ -132,6 +141,8 @@ export interface StrategySnapshot {
   } | null;
   activePositions?: Array<{
     id: string;
+    accountSlot?: number;
+    accountClientId?: string | null;
     tradingSymbol: string;
     exchange: string;
     token: string;
@@ -185,6 +196,8 @@ export interface ExecutionLogEntry {
 
 export interface OrderRecord {
   id: string;
+  accountSlot?: number;
+  accountClientId?: string | null;
   idempotencyKey: string;
   tradingDate: string;
   tradingMode: TradingMode;
@@ -210,6 +223,8 @@ export interface OrderRecord {
 
 export interface TradeRecord {
   id: string;
+  accountSlot?: number;
+  accountClientId?: string | null;
   tradingDate: string;
   tradingMode: TradingMode;
   isSimulated: boolean;

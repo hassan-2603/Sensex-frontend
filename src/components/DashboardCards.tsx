@@ -204,9 +204,21 @@ export function DashboardCards({ sensex, strategy, zebu }: DashboardCardsProps) 
           dark
           label="Realized Daily P&L"
           value={`₹${Number(strategy?.realizedDailyPnl ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-          badge={zebu?.availableMargin ? `Margin ₹${Number(zebu.availableMargin).toLocaleString('en-IN')}` : 'Zebu Margin —'}
+          badge={
+            zebu?.availableMargin
+              ? `Margin ₹${Number(zebu.availableMargin).toLocaleString('en-IN')}${
+                  zebu.connectedCount && zebu.connectedCount > 1 ? ` (${zebu.connectedCount} Acc)` : ''
+                }`
+              : 'Zebu Margin —'
+          }
           badgeTone={zebu?.connectionStatus === 'CONNECTED' ? 'teal' : 'red'}
-          sub={`Realized session P&L • ${zebu?.connectionStatus === 'CONNECTED' ? 'Zebu Connected' : 'Verify Zebu Account'}`}
+          sub={`Realized session P&L • ${
+            zebu?.connectedCount && zebu.connectedCount > 0
+              ? `${zebu.connectedCount}/4 Zebu Connected`
+              : zebu?.connectionStatus === 'CONNECTED'
+                ? 'Zebu Connected'
+                : 'Verify Zebu Account'
+          }`}
           tone={realizedNum > 0 ? 'green' : realizedNum < 0 ? 'red' : 'default'}
         />
       </div>
@@ -320,7 +332,10 @@ export function DashboardCards({ sensex, strategy, zebu }: DashboardCardsProps) 
                   return (
                     <tr key={leg.id} className="hover:bg-[#f8fafc]">
                       <td className="px-4 py-3 font-sans">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
+                            Acc {leg.accountSlot ?? 1}
+                          </span>
                           <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
                             Leg {idx + 1}
                           </span>
